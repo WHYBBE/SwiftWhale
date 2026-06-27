@@ -2,7 +2,8 @@ import SwiftUI
 
 struct ContentView: View {
     @State private var appState = AppState()
-    @State private var columnVisibility: NavigationSplitViewVisibility = .detailOnly
+    @State private var columnVisibility: NavigationSplitViewVisibility = .all
+    @State private var layoutReady = false
 
     var body: some View {
         @Bindable var appState = appState
@@ -11,14 +12,20 @@ struct ContentView: View {
             SidebarView(appState: appState)
                 .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 260)
         } detail: {
-            detailView
-                .id(appState.selectedSection)
-                .background(.windowBackground)
+            if layoutReady {
+                detailView
+                    .id(appState.selectedSection)
+                    .background(.windowBackground)
+            } else {
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(.windowBackground)
+            }
         }
         .navigationSplitViewStyle(.prominentDetail)
         .task(id: "startup") {
-            try? await Task.sleep(for: .milliseconds(300))
-            columnVisibility = .all
+            try? await Task.sleep(for: .milliseconds(200))
+            layoutReady = true
             await appState.refresh()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in

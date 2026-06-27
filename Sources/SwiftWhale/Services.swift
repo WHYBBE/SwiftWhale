@@ -72,7 +72,11 @@ class AppState {
 
         do {
             self.containers = try await services.listContainers()
-        } catch { self.errorMessage = error.localizedDescription }
+            NSLog("SwiftWhale containers count: \(self.containers.count)")
+        } catch {
+            NSLog("SwiftWhale list containers error: \(error)")
+            self.errorMessage = error.localizedDescription
+        }
 
         do {
             self.images = try await services.listImages()
@@ -202,7 +206,15 @@ class Services {
 
         let data = response.dataNoCopy(key: XPCKeys.containers.rawValue)
         guard let data else { return [] }
-        return try JSONDecoder().decode([ContainerSnapshot].self, from: data)
+        do {
+            return try JSONDecoder().decode([ContainerSnapshot].self, from: data)
+        } catch {
+            NSLog("SwiftWhale container decode error: \(error)")
+            if let jsonString = String(data: data, encoding: .utf8) {
+                NSLog("SwiftWhale container JSON: \(jsonString.prefix(2000))")
+            }
+            throw error
+        }
     }
 
     func getContainer(id: String) async throws -> ContainerSnapshot {

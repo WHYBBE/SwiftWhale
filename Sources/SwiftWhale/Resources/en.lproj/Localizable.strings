@@ -1,0 +1,237 @@
+/* Navigation Sections */
+"section.containers" = "Containers";
+"section.images" = "Images";
+"section.networks" = "Networks";
+"section.volumes" = "Volumes";
+"section.machines" = "Machines";
+"section.builder" = "Builder";
+"section.registry" = "Registry";
+"section.system" = "System";
+
+/* Status */
+"status.running" = "Running";
+"status.stopped" = "Stopped";
+"status.stopping" = "Stopping";
+"status.unknown" = "Unknown";
+"status.services_running" = "Services Running";
+
+/* Services Not Running */
+"services.not_running" = "Container Services Not Running";
+"services.start_hint" = "Run `container system start` in Terminal to start services, or click below.";
+"services.try_start" = "Try Starting Services";
+
+/* Toolbar */
+"toolbar.refresh" = "Refresh";
+"toolbar.run_container" = "Run Container";
+"toolbar.create_container" = "Create Container";
+"toolbar.pull_image" = "Pull Image";
+"toolbar.create_network" = "Create Network";
+"toolbar.create_volume" = "Create Volume";
+"toolbar.create_machine" = "Create Machine";
+
+/* Common */
+"common.cancel" = "Cancel";
+"common.delete" = "Delete";
+"common.create" = "Create";
+"common.refresh" = "Refresh";
+"common.yes" = "Yes";
+"common.no" = "No";
+
+/* Table Columns - Containers */
+"col.id" = "ID";
+"col.image" = "Image";
+"col.os" = "OS";
+"col.arch" = "Arch";
+"col.state" = "State";
+"col.ip" = "IP";
+"col.cpus" = "CPUs";
+"col.memory" = "Memory";
+"col.started" = "Started";
+
+/* Table Columns - Images */
+"col.name" = "Name";
+"col.tag" = "Tag";
+"col.digest" = "Digest";
+"col.size" = "Size";
+"col.created" = "Created";
+"col.variants" = "Variants";
+
+/* Table Columns - Networks */
+"col.mode" = "Mode";
+"col.subnet" = "Subnet";
+"col.gateway" = "Gateway";
+"col.plugin" = "Plugin";
+"col.builtin" = "Built-in";
+
+/* Table Columns - Volumes */
+"col.type" = "Type";
+"col.driver" = "Driver";
+"col.format" = "Format";
+
+/* Table Columns - Machines */
+"col.dns" = "DNS";
+
+/* Container Detail */
+"container.networks" = "Networks";
+"container.labels" = "Labels";
+"container.start" = "Start";
+"container.stop" = "Stop";
+"container.kill" = "Kill";
+"container.exec" = "Exec";
+"container.stats" = "Stats";
+"container.logs" = "Logs";
+"container.resource_usage" = "Resource Usage";
+"container.cpu" = "CPU";
+"container.net_rx" = "Net Rx";
+"container.net_tx" = "Net Tx";
+"container.processes" = "Processes";
+
+/* Container Create/Run */
+"container.create" = "Create Container";
+"container.run" = "Run Container";
+"container.name_optional" = "Name (optional)";
+"container.command_optional" = "Command (optional)";
+"container.default_from_image" = "Default from image";
+"container.cpus_label" = "CPUs";
+"container.memory_label" = "Memory (MB)";
+"container.network_field" = "Network";
+"container.default" = "default";
+"container.create_btn" = "Create";
+"container.run_btn" = "Run";
+"container.interactive_shell" = "Interactive shell";
+
+/* Container Exec */
+"container.exec_in" = "Execute in Container";
+"container.command" = "Command";
+"container.execute_btn" = "Execute";
+
+/* Search */
+"search.containers" = "Search containers";
+"search.images" = "Search images";
+
+/* Image Detail */
+"image.digest" = "Digest";
+"image.reference" = "Reference";
+"image.variants" = "Variants";
+"image.delete" = "Delete Image";
+"image.tag" = "Tag Image";
+"image.source" = "Source";
+"image.target_tag" = "Target Tag";
+"image.apply_tag" = "Apply Tag";
+"image.target_hint" = "e.g. myrepo/myimage:v2";
+
+/* Image Pull */
+"image.pull" = "Pull Image";
+"image.reference_field" = "Image Reference";
+"image.pull_hint" = "e.g. alpine, docker.io/library/ubuntu:22.04";
+"image.pulling" = "Pulling image...";
+"image.pull_btn" = "Pull";
+"image.pull_failed_template" = "Pull failed with exit code %d";
+
+/* Network Detail/Create */
+"network.mode" = "Mode";
+"network.plugin" = "Plugin";
+"network.builtin" = "Built-in";
+"network.ipv4_subnet" = "IPv4 Subnet";
+"network.ipv4_gateway" = "IPv4 Gateway";
+"network.ipv6_subnet" = "IPv6 Subnet";
+"network.delete" = "Delete Network";
+"network.create" = "Create Network";
+"network.name" = "Name";
+"network.nat" = "NAT";
+"network.host_only" = "Host-only";
+"network.internal" = "Internal (host-only)";
+"network.ipv4_subnet_optional" = "IPv4 Subnet (optional)";
+"network.ipv4_hint" = "e.g. 10.0.1.0/24";
+"network.ipv6_subnet_optional" = "IPv6 Subnet (optional)";
+"network.ipv6_hint" = "e.g. fd00::/64";
+"network.plugin_field" = "Plugin";
+
+/* Volume Detail/Create */
+"volume.anonymous" = "Anonymous";
+"volume.named" = "Named";
+"volume.source" = "Source";
+"volume.delete" = "Delete Volume";
+"volume.create" = "Create Volume";
+"volume.name" = "Name";
+
+/* Machine Detail/Create */
+"machine.image" = "Image";
+"machine.status" = "Status";
+"machine.initialized" = "Initialized";
+"machine.user" = "User";
+"machine.home_mount" = "Home Mount";
+"machine.boot" = "Boot";
+"machine.set_default" = "Set Default";
+"machine.create" = "Create Machine";
+"machine.name_hint" = "Derived from image";
+"machine.read_only" = "Read-only";
+"machine.read_write" = "Read-write";
+"machine.none" = "None";
+"machine.set_as_default" = "Set as Default";
+"machine.creating" = "Creating machine...";
+"machine.create_boot" = "Create & Boot";
+
+/* System Views */
+"system.health" = "System Health";
+"system.app_root" = "App Root";
+"system.install_root" = "Install Root";
+"system.log_root" = "Log Root";
+"system.api_version" = "API Version";
+"system.commit" = "Commit";
+"system.build" = "Build";
+"system.app_name" = "App Name";
+"system.no_health" = "No health data available";
+"system.disk_usage" = "Disk Usage";
+"system.images" = "Images";
+"system.containers" = "Containers";
+"system.volumes" = "Volumes";
+"system.total" = "total";
+"system.active" = "active";
+"system.reclaimable" = "Reclaimable";
+"system.no_disk" = "No disk usage data available";
+"system.services_control" = "Services Control";
+"system.start_services" = "Start Services";
+"system.stop_services" = "Stop Services";
+"system.kernel" = "Kernel";
+"system.show_kernel" = "Show Default Kernel";
+"system.install_kernel" = "Install Recommended Kernel";
+"system.dns" = "DNS Domains";
+"system.list_dns" = "List DNS Domains";
+"system.logs" = "System Logs";
+"system.view_logs" = "View System Logs";
+
+/* Builder */
+"builder.title" = "BuildKit Builder";
+"builder.start" = "Start Builder";
+"builder.stop" = "Stop Builder";
+"builder.delete" = "Delete Builder";
+"builder.build_image" = "Build Image";
+"builder.build_hint" = "Use `container build` in Terminal to build images from Dockerfiles.";
+"builder.open_guide" = "Open Build Guide";
+
+/* Registry */
+"registry.logins" = "Registry Logins";
+"registry.no_logins" = "No registry logins found";
+"registry.logout" = "Logout";
+"registry.login_to" = "Login to Registry";
+"registry.hostname" = "Registry Hostname";
+"registry.username" = "Username";
+"registry.login_btn" = "Login";
+"registry.refresh_logins" = "Refresh Logins";
+"registry.hostname_hint" = "e.g. docker.io";
+
+/* Settings */
+"settings.general" = "General";
+"settings.appearance" = "Appearance";
+"settings.language" = "Language";
+"settings.theme" = "Theme";
+"settings.preview" = "Preview";
+
+/* Theme/Language Display Names */
+"theme.system" = "System";
+"theme.light" = "Light";
+"theme.dark" = "Dark";
+"lang.system" = "System";
+"lang.en" = "English";
+"lang.zh_hans" = "简体中文";

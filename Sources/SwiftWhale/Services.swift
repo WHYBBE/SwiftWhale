@@ -118,6 +118,19 @@ enum NavigationSection: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    var displayName: String {
+        switch self {
+        case .containers: "section.containers"
+        case .images: "section.images"
+        case .networks: "section.networks"
+        case .volumes: "section.volumes"
+        case .machines: "section.machines"
+        case .builder: "section.builder"
+        case .registry: "section.registry"
+        case .system: "section.system"
+        }
+    }
+
     var iconName: String {
         switch self {
         case .containers: "cube.box"

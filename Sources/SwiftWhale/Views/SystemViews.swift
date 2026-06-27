@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SystemView: View {
     let appState: AppState
+    @Environment(\.locale) var locale
 
     @State private var errorMessage: String?
     @State private var isStopping = false
@@ -22,21 +23,21 @@ struct SystemView: View {
 
     @ViewBuilder
     private var systemHealthSection: some View {
-        GroupBox("System Health") {
+        GroupBox(L("system.health", locale: locale)) {
             if let health = appState.health {
                 VStack(alignment: .leading, spacing: 8) {
-                    LabeledContent("App Root", value: health.appRoot)
-                    LabeledContent("Install Root", value: health.installRoot)
+                    LabeledContent(L("system.app_root", locale: locale), value: health.appRoot)
+                    LabeledContent(L("system.install_root", locale: locale), value: health.installRoot)
                     if let logRoot = health.logRoot {
-                        LabeledContent("Log Root", value: logRoot)
+                        LabeledContent(L("system.log_root", locale: locale), value: logRoot)
                     }
-                    LabeledContent("API Version", value: health.apiServerVersion)
-                    LabeledContent("Commit", value: health.apiServerCommit)
-                    LabeledContent("Build", value: health.apiServerBuild)
-                    LabeledContent("App Name", value: health.apiServerAppName)
+                    LabeledContent(L("system.api_version", locale: locale), value: health.apiServerVersion)
+                    LabeledContent(L("system.commit", locale: locale), value: health.apiServerCommit)
+                    LabeledContent(L("system.build", locale: locale), value: health.apiServerBuild)
+                    LabeledContent(L("system.app_name", locale: locale), value: health.apiServerAppName)
                 }
             } else {
-                Text("No health data available")
+                LocalizedText("system.no_health")
                     .foregroundStyle(.secondary)
             }
         }
@@ -44,28 +45,28 @@ struct SystemView: View {
 
     @ViewBuilder
     private var diskUsageSection: some View {
-        GroupBox("Disk Usage") {
+        GroupBox(L("system.disk_usage", locale: locale)) {
             if let df = appState.diskUsage {
                 VStack(alignment: .leading, spacing: 8) {
-                    diskUsageRow("Images", usage: df.images)
-                    diskUsageRow("Containers", usage: df.containers)
-                    diskUsageRow("Volumes", usage: df.volumes)
+                    diskUsageRow("system.images", usage: df.images)
+                    diskUsageRow("system.containers", usage: df.containers)
+                    diskUsageRow("system.volumes", usage: df.volumes)
                 }
             } else {
-                Text("No disk usage data available")
+                LocalizedText("system.no_disk")
                     .foregroundStyle(.secondary)
             }
         }
     }
 
-    private func diskUsageRow(_ label: String, usage: ResourceUsage) -> some View {
+    private func diskUsageRow(_ labelKey: String, usage: ResourceUsage) -> some View {
         HStack {
-            Text(label)
+            Text(L(labelKey, locale: locale))
                 .frame(width: 100, alignment: .leading)
-            Text("\(usage.total) total")
-            Text("\(usage.active) active")
+            Text(verbatim: "\(usage.total) ") + Text(L("system.total", locale: locale))
+            Text(verbatim: "\(usage.active) ") + Text(L("system.active", locale: locale))
             Text(ByteCountFormatter.string(fromByteCount: Int64(usage.sizeInBytes), countStyle: .file))
-            Text("Reclaimable: \(ByteCountFormatter.string(fromByteCount: Int64(usage.reclaimable), countStyle: .file))")
+            Text(L("system.reclaimable", locale: locale)) + Text(verbatim: ": ") + Text(verbatim: ByteCountFormatter.string(fromByteCount: Int64(usage.reclaimable), countStyle: .file))
                 .foregroundStyle(.orange)
         }
         .font(.caption)
@@ -73,40 +74,24 @@ struct SystemView: View {
 
     @ViewBuilder
     private var servicesControlSection: some View {
-        GroupBox("Services Control") {
+        GroupBox(L("system.services_control", locale: locale)) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 16) {
                     if appState.servicesRunning {
-                        Label("Running", systemImage: "checkmark.circle.fill")
+                        Label { LocalizedText("status.running") } icon: { Image(systemName: "checkmark.circle.fill") }
                             .foregroundStyle(.green)
                     } else {
-                        Label("Stopped", systemImage: "xmark.circle.fill")
+                        Label { LocalizedText("status.stopped") } icon: { Image(systemName: "xmark.circle.fill") }
                             .foregroundStyle(.red)
                     }
 
-                    Button("Start Services") {
-                        Task {
-                            try? await runCLICommand(["container", "system", "start"])
-                            try? await Task.sleep(for: .seconds(5))
-                            await refreshAll()
-                        }
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(appState.servicesRunning)
+                    Button { Task { try? await runCLICommand(["container", "system", "start"]); try? await Task.sleep(for: .seconds(5)); await refreshAll() } } label: { LocalizedText("system.start_services") }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(appState.servicesRunning)
 
-                    Button("Stop Services") {
-                        Task {
-                            isStopping = true
-                            try? await runCLICommand(["container", "system", "stop"])
-                            try? await Task.sleep(for: .seconds(3))
-                            appState.servicesRunning = false
-                            appState.health = nil
-                            appState.diskUsage = nil
-                            isStopping = false
-                        }
-                    }
-                    .buttonStyle(.bordered)
-                    .disabled(!appState.servicesRunning || isStopping)
+                    Button { Task { isStopping = true; try? await runCLICommand(["container", "system", "stop"]); try? await Task.sleep(for: .seconds(3)); appState.servicesRunning = false; appState.health = nil; appState.diskUsage = nil; isStopping = false } } label: { LocalizedText("system.stop_services") }
+                        .buttonStyle(.bordered)
+                        .disabled(!appState.servicesRunning || isStopping)
 
                     if isStopping {
                         ProgressView()
@@ -118,26 +103,12 @@ struct SystemView: View {
 
     @ViewBuilder
     private var kernelSection: some View {
-        GroupBox("Kernel") {
+        GroupBox(L("system.kernel", locale: locale)) {
             VStack(alignment: .leading, spacing: 8) {
-                Button("Show Default Kernel") {
-                    Task {
-                        do {
-                            let kernel = try await appState.services.getDefaultKernel()
-                            errorMessage = "Kernel: \(kernel.path) (\(kernel.platform.os)/\(kernel.platform.arch))"
-                        } catch {
-                            errorMessage = error.localizedDescription
-                        }
-                    }
-                }
+                Button { Task { await showKernel() } } label: { LocalizedText("system.show_kernel") }
 
-                Button("Install Recommended Kernel") {
-                    Task {
-                        try? await runCLICommand(["container", "system", "kernel", "set", "--recommended"])
-                        try? await Task.sleep(for: .seconds(2))
-                    }
-                }
-                .buttonStyle(.bordered)
+                Button { Task { try? await runCLICommand(["container", "system", "kernel", "set", "--recommended"]); try? await Task.sleep(for: .seconds(2)) } } label: { LocalizedText("system.install_kernel") }
+                    .buttonStyle(.bordered)
 
                 if let msg = errorMessage {
                     Text(msg).font(.caption)
@@ -148,29 +119,30 @@ struct SystemView: View {
 
     @ViewBuilder
     private var dnsSection: some View {
-        GroupBox("DNS Domains") {
+        GroupBox(L("system.dns", locale: locale)) {
             VStack(alignment: .leading, spacing: 8) {
-                Button("List DNS Domains") {
-                    Task {
-                        try? await runCLICommand(["container", "system", "dns", "list"])
-                    }
-                }
-                .buttonStyle(.bordered)
+                Button { Task { try? await runCLICommand(["container", "system", "dns", "list"]) } } label: { LocalizedText("system.list_dns") }
+                    .buttonStyle(.bordered)
             }
         }
     }
 
     @ViewBuilder
     private var logsSection: some View {
-        GroupBox("System Logs") {
+        GroupBox(L("system.logs", locale: locale)) {
             VStack(alignment: .leading, spacing: 8) {
-                Button("View System Logs") {
-                    Task {
-                        try? await runCLICommand(["container", "system", "logs"])
-                    }
-                }
-                .buttonStyle(.bordered)
+                Button { Task { try? await runCLICommand(["container", "system", "logs"]) } } label: { LocalizedText("system.view_logs") }
+                    .buttonStyle(.bordered)
             }
+        }
+    }
+
+    func showKernel() async {
+        do {
+            let kernel = try await appState.services.getDefaultKernel()
+            errorMessage = "Kernel: \(kernel.path) (\(kernel.platform.os)/\(kernel.platform.arch))"
+        } catch {
+            errorMessage = error.localizedDescription
         }
     }
 
@@ -203,59 +175,35 @@ struct SystemView: View {
 
 struct BuilderView: View {
     let appState: AppState
-
+    @Environment(\.locale) var locale
     @State private var errorMessage: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            GroupBox("BuildKit Builder") {
+            GroupBox(L("builder.title", locale: locale)) {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack {
-                        Label(appState.builderStatus.rawValue, systemImage: appState.builderStatus == .running ? "checkmark.circle.fill" : "xmark.circle")
+                        Label { LocalizedText(appState.builderStatus.localizationKey) } icon: { Image(systemName: appState.builderStatus == .running ? "checkmark.circle.fill" : "xmark.circle") }
                             .foregroundStyle(appState.builderStatus == .running ? .green : .secondary)
 
                         Spacer()
 
                         if appState.builderStatus != .running {
-                            Button("Start Builder") {
-                                Task {
-                                    try? await runCLICommand(["container", "builder", "start"])
-                                    try? await Task.sleep(for: .seconds(5))
-                                    appState.builderStatus = await appState.services.getBuilderStatus()
-                                }
-                            }
-                            .buttonStyle(.borderedProminent)
+                            Button { Task { try? await runCLICommand(["container", "builder", "start"]); try? await Task.sleep(for: .seconds(5)); appState.builderStatus = await appState.services.getBuilderStatus() } } label: { LocalizedText("builder.start") }
+                                .buttonStyle(.borderedProminent)
                         }
 
                         if appState.builderStatus == .running {
-                            Button("Stop Builder") {
-                                Task {
-                                    do {
-                                        try await appState.services.stopBuilder()
-                                        appState.builderStatus = await appState.services.getBuilderStatus()
-                                    } catch { errorMessage = error.localizedDescription }
-                                }
-                            }
+                            Button { Task { do { try await appState.services.stopBuilder(); appState.builderStatus = await appState.services.getBuilderStatus() } catch { errorMessage = error.localizedDescription } } } label: { LocalizedText("builder.stop") }
+                                .buttonStyle(.bordered)
+                        }
+
+                        Button { Task { do { try await appState.services.deleteBuilder(force: appState.builderStatus == .running); appState.builderStatus = await appState.services.getBuilderStatus() } catch { errorMessage = error.localizedDescription } } } label: { LocalizedText("builder.delete") }
                             .buttonStyle(.bordered)
-                        }
+                            .tint(.red)
 
-                        Button("Delete Builder") {
-                            Task {
-                                do {
-                                    try await appState.services.deleteBuilder(force: appState.builderStatus == .running)
-                                    appState.builderStatus = await appState.services.getBuilderStatus()
-                                } catch { errorMessage = error.localizedDescription }
-                            }
-                        }
-                        .buttonStyle(.bordered)
-                        .tint(.red)
-
-                        Button("Refresh") {
-                            Task {
-                                appState.builderStatus = await appState.services.getBuilderStatus()
-                            }
-                        }
-                        .buttonStyle(.bordered)
+                        Button { Task { appState.builderStatus = await appState.services.getBuilderStatus() } } label: { LocalizedText("common.refresh") }
+                            .buttonStyle(.bordered)
                     }
 
                     if let err = errorMessage {
@@ -264,17 +212,13 @@ struct BuilderView: View {
                 }
             }
 
-            GroupBox("Build Image") {
+            GroupBox(L("builder.build_image", locale: locale)) {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Use `container build` in Terminal to build images from Dockerfiles.")
+                    LocalizedText("builder.build_hint")
                         .foregroundStyle(.secondary)
 
-                    Button("Open Build Guide") {
-                        Task {
-                            try? await runCLICommand(["container", "build", "--help"])
-                        }
-                    }
-                    .buttonStyle(.bordered)
+                    Button { Task { try? await runCLICommand(["container", "build", "--help"]) } } label: { LocalizedText("builder.open_guide") }
+                        .buttonStyle(.bordered)
                 }
             }
         }
@@ -292,16 +236,16 @@ struct BuilderView: View {
 
 struct RegistryView: View {
     let appState: AppState
-
+    @Environment(\.locale) var locale
     @State private var hostname = ""
     @State private var username = ""
     @State private var errorMessage: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            GroupBox("Registry Logins") {
+            GroupBox(L("registry.logins", locale: locale)) {
                 if appState.registryLogins.isEmpty {
-                    Text("No registry logins found")
+                    LocalizedText("registry.no_logins")
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(appState.registryLogins) { login in
@@ -310,40 +254,28 @@ struct RegistryView: View {
                             Text(login.username)
                                 .foregroundStyle(.secondary)
                             Spacer()
-                            Button("Logout") {
-                                Task {
-                                    try? await runCLICommand(["container", "registry", "logout", login.hostname])
-                                    await loadLogins()
-                                }
-                            }
-                            .buttonStyle(.bordered)
-                            .tint(.red)
+                            Button { Task { try? await runCLICommand(["container", "registry", "logout", login.hostname]); await loadLogins() } } label: { LocalizedText("registry.logout") }
+                                .buttonStyle(.bordered)
+                                .tint(.red)
                         }
                     }
                 }
             }
 
-            GroupBox("Login to Registry") {
+            GroupBox(L("registry.login_to", locale: locale)) {
                 Form {
-                    TextField("Registry Hostname", text: $hostname, prompt: Text("e.g. docker.io"))
-                    TextField("Username", text: $username)
+                    TextField(L("registry.hostname", locale: locale), text: $hostname, prompt: Text(L("registry.hostname_hint", locale: locale)))
+                    TextField(L("registry.username", locale: locale), text: $username)
                 }
                 .formStyle(.grouped)
 
                 HStack {
-                    Button("Login") {
-                        Task {
-                            try? await runCLICommand(["container", "registry", "login", "-u", username, hostname])
-                            await loadLogins()
-                        }
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(hostname.isEmpty || username.isEmpty)
+                    Button { Task { try? await runCLICommand(["container", "registry", "login", "-u", username, hostname]); await loadLogins() } } label: { LocalizedText("registry.login_btn") }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(hostname.isEmpty || username.isEmpty)
 
-                    Button("Refresh Logins") {
-                        Task { await loadLogins() }
-                    }
-                    .buttonStyle(.bordered)
+                    Button { Task { await loadLogins() } } label: { LocalizedText("registry.refresh_logins") }
+                        .buttonStyle(.bordered)
                 }
             }
 
@@ -398,19 +330,70 @@ struct RegistryView: View {
 }
 
 struct SettingsView: View {
-    let appState: AppState
+    @AppStorage("appTheme") private var theme: AppTheme = .system
+    @AppStorage("appLanguage") private var language: AppLanguage = .system
+    @Environment(\.locale) var locale
 
-    @State private var autoRefresh = true
-    @State private var refreshInterval: Double = 5
+    var body: some View {
+        TabView {
+            GeneralSettingsTab(language: $language)
+                .tabItem {
+                    Label { LocalizedText("settings.general") } icon: { Image(systemName: "gearshape") }
+                }
+
+            AppearanceSettingsTab(theme: $theme)
+                .tabItem {
+                    Label { LocalizedText("settings.appearance") } icon: { Image(systemName: "paintbrush") }
+                }
+        }
+        .frame(width: 450, height: 220)
+    }
+}
+
+struct GeneralSettingsTab: View {
+    @Binding var language: AppLanguage
+    @Environment(\.locale) var locale
 
     var body: some View {
         Form {
-            Toggle("Auto Refresh", isOn: $autoRefresh)
-            Slider(value: $refreshInterval, in: 1...30, step: 1) {
-                Text("Refresh Interval: \(Int(refreshInterval))s")
+            Picker(L("settings.language", locale: locale), selection: $language) {
+                ForEach(AppLanguage.allCases) { lang in
+                    Text(L(lang.localizationKey, locale: locale)).tag(lang)
+                }
             }
         }
         .padding()
-        .frame(width: 300)
+        .formStyle(.grouped)
+    }
+}
+
+struct AppearanceSettingsTab: View {
+    @Binding var theme: AppTheme
+    @Environment(\.locale) var locale
+
+    var body: some View {
+        Form {
+            Picker(L("settings.theme", locale: locale), selection: $theme) {
+                ForEach(AppTheme.allCases) { t in
+                    Text(L(t.localizationKey, locale: locale)).tag(t)
+                }
+            }
+            .onChange(of: theme) {
+                AppSettings.applyTheme(theme)
+            }
+
+            LabeledContent(L("settings.preview", locale: locale)) {
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(theme.colorScheme == .dark ? Color.black : Color.white)
+                    .frame(width: 120, height: 60)
+                    .overlay {
+                        Text(L(theme.localizationKey, locale: locale))
+                            .foregroundStyle(theme.colorScheme == .dark ? .white : .black)
+                            .font(.caption)
+                    }
+            }
+        }
+        .padding()
+        .formStyle(.grouped)
     }
 }

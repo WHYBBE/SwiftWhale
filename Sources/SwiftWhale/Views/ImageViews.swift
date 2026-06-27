@@ -2,54 +2,49 @@ import SwiftUI
 
 struct ImageListView: View {
     @Bindable var appState: AppState
+    @Environment(\.locale) var locale
     var body: some View {
         VStack {
             Table(filteredImages, selection: $appState.selectedImageName) {
-                TableColumn("Name") { img in
-                    Text(img.displayReference)
-                        .help(img.name)
+                TableColumn("\(L("col.name", locale: locale))") { img in
+                    Text(img.displayReference).help(img.name)
                 }
                 .width(min: 150)
 
-                TableColumn("Tag") { img in
+                TableColumn("\(L("col.tag", locale: locale))") { img in
                     let parts = img.name.split(separator: ":")
                     Text(parts.count > 1 ? String(parts.last!) : "latest")
                 }
                 .width(min: 60)
 
-                TableColumn("Digest") { img in
-                    Text(img.id.truncated(12))
-                        .help(img.id)
+                TableColumn("\(L("col.digest", locale: locale))") { img in
+                    Text(img.id.truncated(12)).help(img.id)
                 }
                 .width(min: 100)
 
-                TableColumn("OS") { img in
-                    if let v = img.variants.first {
-                        Text(v.platform.os)
-                    } else { Text("-") }
+                TableColumn("\(L("col.os", locale: locale))") { img in
+                    if let v = img.variants.first { Text(v.platform.os) } else { Text("-") }
                 }
                 .width(min: 40)
 
-                TableColumn("Arch") { img in
-                    if let v = img.variants.first {
-                        Text(v.platform.arch)
-                    } else { Text("-") }
+                TableColumn("\(L("col.arch", locale: locale))") { img in
+                    if let v = img.variants.first { Text(v.platform.arch) } else { Text("-") }
                 }
                 .width(min: 50)
 
-                TableColumn("Size") { img in
+                TableColumn("\(L("col.size", locale: locale))") { img in
                     if let v = img.variants.first {
                         Text(ByteCountFormatter.string(fromByteCount: v.size, countStyle: .file))
                     } else { Text("-") }
                 }
                 .width(min: 70)
 
-                TableColumn("Created") { img in
+                TableColumn("\(L("col.created", locale: locale))") { img in
                     Text(img.creationDate, style: .relative)
                 }
                 .width(min: 80)
 
-                TableColumn("Variants") { img in
+                TableColumn("\(L("col.variants", locale: locale))") { img in
                     Text("\(img.variants.count)")
                 }
                 .width(min: 50)
@@ -61,7 +56,7 @@ struct ImageListView: View {
                 ImageDetailView(image: image, appState: appState)
             }
         }
-        .searchable(text: $appState.searchText, prompt: "Search images")
+        .searchable(text: $appState.searchText, prompt: L("search.images", locale: locale))
     }
 
     private var filteredImages: [ImageResource] {
@@ -78,6 +73,7 @@ struct ImageListView: View {
 struct ImageDetailView: View {
     let image: ImageResource
     let appState: AppState
+    @Environment(\.locale) var locale
     @State private var errorMessage: String?
     @State private var tagSource = ""
     @State private var tagTarget = ""
@@ -88,18 +84,18 @@ struct ImageDetailView: View {
             Text(image.displayReference)
                 .font(.headline)
 
-            LabeledContent("Digest", value: image.configuration.descriptor.digest)
-            LabeledContent("Reference", value: image.name)
+            LabeledContent(L("image.digest", locale: locale), value: image.configuration.descriptor.digest)
+            LabeledContent(L("image.reference", locale: locale), value: image.name)
 
             if !image.variants.isEmpty {
-                Text("Variants")
+                Text(L("image.variants", locale: locale))
                     .font(.subheadline.bold())
                 ForEach(image.variants, id: \.digest) { variant in
                     HStack(spacing: 8) {
                         Text(variant.platform.os)
                         Text(variant.platform.arch)
-                        Text("Size: \(ByteCountFormatter.string(fromByteCount: variant.size, countStyle: .file))")
-                        Text("Digest: \(variant.digest.truncated(12))")
+                        Text("\(L("col.size", locale: locale)): \(ByteCountFormatter.string(fromByteCount: variant.size, countStyle: .file))")
+                        Text("\(L("col.digest", locale: locale)): \(variant.digest.truncated(12))")
                     }
                     .font(.caption)
                 }
@@ -108,23 +104,12 @@ struct ImageDetailView: View {
             Divider()
 
             HStack(spacing: 8) {
-                Button("Delete Image") {
-                    Task {
-                        do {
-                            try await appState.services.deleteImage(reference: image.name)
-                            appState.images = try await appState.services.listImages()
-                            appState.selectedImageName = nil
-                        } catch { errorMessage = error.localizedDescription }
-                    }
-                }
-                .buttonStyle(.bordered)
-                .tint(.red)
+                Button { Task { await deleteImage() } } label: { LocalizedText("image.delete") }
+                    .buttonStyle(.bordered)
+                    .tint(.red)
 
-                Button("Tag Image") {
-                    tagSource = image.name
-                    showTagSheet = true
-                }
-                .buttonStyle(.bordered)
+                Button { tagSource = image.name; showTagSheet = true } label: { LocalizedText("image.tag") }
+                    .buttonStyle(.bordered)
             }
 
             if let err = errorMessage {
@@ -134,58 +119,65 @@ struct ImageDetailView: View {
         .padding()
         .sheet(isPresented: $showTagSheet) {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Tag Image")
+                LocalizedText("image.tag")
                     .font(.headline)
-                TextField("Source", text: $tagSource)
-                TextField("Target Tag", text: $tagTarget, prompt: Text("e.g. myrepo/myimage:v2"))
+                TextField(L("image.source", locale: locale), text: $tagSource)
+                TextField(L("image.target_tag", locale: locale), text: $tagTarget, prompt: Text(L("image.target_hint", locale: locale)))
                 HStack {
-                    Button("Cancel") { showTagSheet = false }
-                    Button("Apply Tag") {
-                        Task {
-                            do {
-                                try await appState.services.tagImage(source: tagSource, target: tagTarget)
-                                appState.images = try await appState.services.listImages()
-                                showTagSheet = false
-                            } catch { errorMessage = error.localizedDescription }
-                        }
-                    }
-                    .buttonStyle(.borderedProminent)
+                    Button { showTagSheet = false } label: { LocalizedText("common.cancel") }
+                    Button { Task { await applyTag() } } label: { LocalizedText("image.apply_tag") }
+                        .buttonStyle(.borderedProminent)
                 }
             }
             .padding()
             .frame(width: 400)
         }
     }
+
+    func deleteImage() async {
+        do {
+            try await appState.services.deleteImage(reference: image.name)
+            appState.images = try await appState.services.listImages()
+            appState.selectedImageName = nil
+        } catch { errorMessage = error.localizedDescription }
+    }
+
+    func applyTag() async {
+        do {
+            try await appState.services.tagImage(source: tagSource, target: tagTarget)
+            appState.images = try await appState.services.listImages()
+            showTagSheet = false
+        } catch { errorMessage = error.localizedDescription }
+    }
 }
 
 struct PullImageView: View {
     let appState: AppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) var locale
     @State private var reference = "alpine"
     @State private var errorMessage: String?
     @State private var isPulling = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Pull Image")
+            LocalizedText("image.pull")
                 .font(.headline)
 
             Form {
-                TextField("Image Reference", text: $reference, prompt: Text("e.g. alpine, docker.io/library/ubuntu:22.04"))
+                TextField(L("image.reference_field", locale: locale), text: $reference, prompt: Text(L("image.pull_hint", locale: locale)))
             }
             .formStyle(.grouped)
 
             if isPulling {
-                ProgressView("Pulling image...")
+                ProgressView(L("image.pulling", locale: locale))
             }
 
             HStack {
-                Button("Cancel") { dismiss() }
-                Button("Pull") {
-                    Task { await pullImage() }
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(isPulling)
+                Button { dismiss() } label: { LocalizedText("common.cancel") }
+                Button { Task { await pullImage() } } label: { LocalizedText("image.pull_btn") }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(isPulling)
             }
 
             if let err = errorMessage {
@@ -210,7 +202,7 @@ struct PullImageView: View {
                 appState.images = try await appState.services.listImages()
                 dismiss()
             } else {
-                errorMessage = "Pull failed with exit code \(process.terminationStatus)"
+                errorMessage = String(format: L("image.pull_failed_template", locale: locale), process.terminationStatus)
             }
         } catch {
             errorMessage = error.localizedDescription

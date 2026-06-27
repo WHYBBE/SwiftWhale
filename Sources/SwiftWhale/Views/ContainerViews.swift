@@ -2,54 +2,54 @@ import SwiftUI
 
 struct ContainerListView: View {
     @Bindable var appState: AppState
+    @Environment(\.locale) var locale
     var body: some View {
         VStack {
             Table(filteredContainers, selection: $appState.selectedContainerId) {
-                TableColumn("ID") { c in
-                    Text(c.id.truncated(12))
-                        .help(c.id)
+                TableColumn("\(L("col.id", locale: locale))") { c in
+                    Text(c.id.truncated(12)).help(c.id)
                 }
                 .width(min: 100)
 
-                TableColumn("Image") { c in
+                TableColumn("\(L("col.image", locale: locale))") { c in
                     Text(c.configuration.image.reference)
                 }
                 .width(min: 150)
 
-                TableColumn("OS") { c in
+                TableColumn("\(L("col.os", locale: locale))") { c in
                     Text(c.configuration.platform.os)
                 }
                 .width(min: 50)
 
-                TableColumn("Arch") { c in
+                TableColumn("\(L("col.arch", locale: locale))") { c in
                     Text(c.configuration.platform.arch)
                 }
                 .width(min: 50)
 
-                TableColumn("State") { c in
+                TableColumn("\(L("col.state", locale: locale))") { c in
                     HStack {
                         StatusDot(status: c.status)
-                        Text(c.status.rawValue)
+                        LocalizedText(c.status.localizationKey)
                     }
                 }
                 .width(min: 80)
 
-                TableColumn("IP") { c in
+                TableColumn("\(L("col.ip", locale: locale))") { c in
                     Text(c.networks.first?.ipv4Address ?? "-")
                 }
                 .width(min: 100)
 
-                TableColumn("CPUs") { c in
+                TableColumn("\(L("col.cpus", locale: locale))") { c in
                     Text("\(c.configuration.resources.cpus)")
                 }
                 .width(min: 40)
 
-                TableColumn("Memory") { c in
+                TableColumn("\(L("col.memory", locale: locale))") { c in
                     Text(ByteCountFormatter.string(fromByteCount: Int64(c.configuration.resources.memoryInBytes), countStyle: .memory))
                 }
                 .width(min: 70)
 
-                TableColumn("Started") { c in
+                TableColumn("\(L("col.started", locale: locale))") { c in
                     if let date = c.startedDate {
                         Text(date, style: .relative)
                     } else {
@@ -65,7 +65,7 @@ struct ContainerListView: View {
                 ContainerDetailView(container: container, appState: appState)
             }
         }
-        .searchable(text: $appState.searchText, prompt: "Search containers")
+        .searchable(text: $appState.searchText, prompt: L("search.containers", locale: locale))
     }
 
     private var filteredContainers: [ContainerSnapshot] {
@@ -101,6 +101,7 @@ struct StatusDot: View {
 struct ContainerDetailView: View {
     let container: ContainerSnapshot
     @Bindable var appState: AppState
+    @Environment(\.locale) var locale
     @State private var errorMessage: String?
 
     private var statusColor: Color {
@@ -127,7 +128,7 @@ struct ContainerDetailView: View {
                 Text(container.configuration.image.reference)
                     .font(.headline)
                 Spacer()
-                Text(container.status.rawValue)
+                Text(L(container.status.localizationKey, locale: locale))
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
                     .background(statusBgColor)
@@ -137,16 +138,16 @@ struct ContainerDetailView: View {
             }
 
             HStack(spacing: 16) {
-                LabeledContent("ID", value: container.id)
-                LabeledContent("OS", value: container.configuration.platform.os)
-                LabeledContent("Arch", value: container.configuration.platform.arch)
-                LabeledContent("CPUs", value: "\(container.configuration.resources.cpus)")
-                LabeledContent("Memory", value: ByteCountFormatter.string(fromByteCount: Int64(container.configuration.resources.memoryInBytes), countStyle: .memory))
+                LabeledContent(L("col.id", locale: locale), value: container.id)
+                LabeledContent(L("col.os", locale: locale), value: container.configuration.platform.os)
+                LabeledContent(L("col.arch", locale: locale), value: container.configuration.platform.arch)
+                LabeledContent(L("col.cpus", locale: locale), value: "\(container.configuration.resources.cpus)")
+                LabeledContent(L("col.memory", locale: locale), value: ByteCountFormatter.string(fromByteCount: Int64(container.configuration.resources.memoryInBytes), countStyle: .memory))
             }
 
             if !container.networks.isEmpty {
                 VStack(alignment: .leading) {
-                    Text("Networks")
+                    Text(L("container.networks", locale: locale))
                         .font(.subheadline.bold())
                     ForEach(container.networks, id: \.networkId) { net in
                         HStack {
@@ -161,7 +162,7 @@ struct ContainerDetailView: View {
 
             if !container.configuration.labels.isEmpty {
                 VStack(alignment: .leading) {
-                    Text("Labels")
+                    Text(L("container.labels", locale: locale))
                         .font(.subheadline.bold())
                     ForEach(container.configuration.labels.sorted(by: { $0.key < $1.key }), id: \.key) { kv in
                         Text("\(kv.key): \(kv.value)")
@@ -174,103 +175,59 @@ struct ContainerDetailView: View {
 
             HStack(spacing: 8) {
                 if container.status == .stopped {
-                    Button("Start") {
-                        Task {
-                            do {
-                                try await appState.services.startContainer(id: container.id)
-                                appState.containers = try await appState.services.listContainers()
-                            } catch { errorMessage = error.localizedDescription }
-                        }
-                    }
-                    .buttonStyle(.borderedProminent)
+                    Button { Task { await startContainer() } } label: { LocalizedText("container.start") }
+                        .buttonStyle(.borderedProminent)
                 }
 
                 if container.status == .running {
-                    Button("Stop") {
-                        Task {
-                            do {
-                                try await appState.services.stopContainer(id: container.id)
-                                appState.containers = try await appState.services.listContainers()
-                            } catch { errorMessage = error.localizedDescription }
-                        }
-                    }
-                    .buttonStyle(.bordered)
+                    Button { Task { await stopContainer() } } label: { LocalizedText("container.stop") }
+                        .buttonStyle(.bordered)
 
-                    Button("Kill") {
-                        Task {
-                            do {
-                                try await appState.services.killContainer(id: container.id)
-                                appState.containers = try await appState.services.listContainers()
-                            } catch { errorMessage = error.localizedDescription }
-                        }
-                    }
+                    Button { Task { await killContainer() } } label: { LocalizedText("container.kill") }
+                        .buttonStyle(.bordered)
+                        .tint(.red)
+
+                    Button { appState.selectedContainerId = container.id; appState.showExecContainer = true } label: { LocalizedText("container.exec") }
+                        .buttonStyle(.bordered)
+
+                    Button { Task { await getStats() } } label: { LocalizedText("container.stats") }
+                        .buttonStyle(.bordered)
+
+                    Button { Task { await getLogs() } } label: { LocalizedText("container.logs") }
+                        .buttonStyle(.bordered)
+                }
+
+                Button { Task { await deleteContainer() } } label: { LocalizedText("common.delete") }
                     .buttonStyle(.bordered)
                     .tint(.red)
-
-                    Button("Exec") {
-                        appState.selectedContainerId = container.id
-                        appState.showExecContainer = true
-                    }
-                    .buttonStyle(.bordered)
-
-                    Button("Stats") {
-                        Task {
-                            do {
-                                appState.containerStats = try await appState.services.getContainerStats(id: container.id)
-                            } catch { errorMessage = error.localizedDescription }
-                        }
-                    }
-                    .buttonStyle(.bordered)
-
-                    Button("Logs") {
-                        Task {
-                            do {
-                                appState.logsContent = try await appState.services.getContainerLogs(id: container.id)
-                            } catch { errorMessage = error.localizedDescription }
-                        }
-                    }
-                    .buttonStyle(.bordered)
-                }
-
-                Button("Delete") {
-                    Task {
-                        do {
-                            try await appState.services.deleteContainer(id: container.id, force: container.status == .running)
-                            appState.containers = try await appState.services.listContainers()
-                            appState.selectedContainerId = nil
-                        } catch { errorMessage = error.localizedDescription }
-                    }
-                }
-                .buttonStyle(.bordered)
-                .tint(.red)
             }
 
             if let stats = appState.containerStats, stats.id == container.id {
                 Divider()
-                Text("Resource Usage")
+                Text(L("container.resource_usage", locale: locale))
                     .font(.subheadline.bold())
                 HStack(spacing: 16) {
                     if let mem = stats.memoryUsageBytes, let lim = stats.memoryLimitBytes {
-                        LabeledContent("Memory", value: "\(ByteCountFormatter.string(fromByteCount: Int64(mem), countStyle: .memory)) / \(ByteCountFormatter.string(fromByteCount: Int64(lim), countStyle: .memory))")
+                        LabeledContent(L("col.memory", locale: locale), value: "\(ByteCountFormatter.string(fromByteCount: Int64(mem), countStyle: .memory)) / \(ByteCountFormatter.string(fromByteCount: Int64(lim), countStyle: .memory))")
                     }
                     if let cpu = stats.cpuUsageUsec {
-                        LabeledContent("CPU", value: "\(cpu / 1000) ms")
+                        LabeledContent(L("container.cpu", locale: locale), value: "\(cpu / 1000) ms")
                     }
                     if let rx = stats.networkRxBytes {
-                        LabeledContent("Net Rx", value: ByteCountFormatter.string(fromByteCount: Int64(rx), countStyle: .file))
+                        LabeledContent(L("container.net_rx", locale: locale), value: ByteCountFormatter.string(fromByteCount: Int64(rx), countStyle: .file))
                     }
                     if let tx = stats.networkTxBytes {
-                        LabeledContent("Net Tx", value: ByteCountFormatter.string(fromByteCount: Int64(tx), countStyle: .file))
+                        LabeledContent(L("container.net_tx", locale: locale), value: ByteCountFormatter.string(fromByteCount: Int64(tx), countStyle: .file))
                     }
                     if let procs = stats.numProcesses {
-                        LabeledContent("Processes", value: "\(procs)")
+                        LabeledContent(L("container.processes", locale: locale), value: "\(procs)")
                     }
                 }
             }
 
             if !appState.logsContent.isEmpty {
                 Divider()
-                Text("Logs")
+                Text(L("container.logs", locale: locale))
                     .font(.subheadline.bold())
                 ScrollView {
                     Text(appState.logsContent)
@@ -281,18 +238,58 @@ struct ContainerDetailView: View {
             }
 
             if let err = errorMessage {
-                Text(err)
-                    .foregroundStyle(.red)
-                    .font(.caption)
+                Text(err).foregroundStyle(.red).font(.caption)
             }
         }
         .padding()
+    }
+
+    func startContainer() async {
+        do {
+            try await appState.services.startContainer(id: container.id)
+            appState.containers = try await appState.services.listContainers()
+        } catch { errorMessage = error.localizedDescription }
+    }
+
+    func stopContainer() async {
+        do {
+            try await appState.services.stopContainer(id: container.id)
+            appState.containers = try await appState.services.listContainers()
+        } catch { errorMessage = error.localizedDescription }
+    }
+
+    func killContainer() async {
+        do {
+            try await appState.services.killContainer(id: container.id)
+            appState.containers = try await appState.services.listContainers()
+        } catch { errorMessage = error.localizedDescription }
+    }
+
+    func deleteContainer() async {
+        do {
+            try await appState.services.deleteContainer(id: container.id, force: container.status == .running)
+            appState.containers = try await appState.services.listContainers()
+            appState.selectedContainerId = nil
+        } catch { errorMessage = error.localizedDescription }
+    }
+
+    func getStats() async {
+        do {
+            appState.containerStats = try await appState.services.getContainerStats(id: container.id)
+        } catch { errorMessage = error.localizedDescription }
+    }
+
+    func getLogs() async {
+        do {
+            appState.logsContent = try await appState.services.getContainerLogs(id: container.id)
+        } catch { errorMessage = error.localizedDescription }
     }
 }
 
 struct CreateContainerView: View {
     let appState: AppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) var locale
     @State private var name = ""
     @State private var image = "alpine"
     @State private var command = ""
@@ -303,27 +300,30 @@ struct CreateContainerView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Create Container")
+            LocalizedText("container.create")
                 .font(.headline)
 
             Form {
-                TextField("Name (optional)", text: $name)
-                TextField("Image", text: $image)
-                TextField("Command (optional)", text: $command, prompt: Text("Default from image"))
+                TextField(L("container.name_optional", locale: locale), text: $name)
+                TextField(L("col.image", locale: locale), text: $image)
+                TextField(L("container.command_optional", locale: locale), text: $command, prompt: Text(L("container.default_from_image", locale: locale)))
 
-                Stepper("CPUs: \(cpus)", value: $cpus, in: 1...16)
-                Stepper("Memory (MB): \(memoryMB)", value: $memoryMB, in: 64...65536, step: 128)
+                Stepper {
+                    Text("\(L("container.cpus_label", locale: locale)): \(cpus)")
+                } onIncrement: { cpus += 1 } onDecrement: { cpus = max(1, cpus - 1) }
 
-                TextField("Network", text: $network, prompt: Text("default"))
+                Stepper {
+                    Text("\(L("container.memory_label", locale: locale)): \(memoryMB)")
+                } onIncrement: { memoryMB += 128; memoryMB = min(65536, memoryMB) } onDecrement: { memoryMB -= 128; memoryMB = max(64, memoryMB) }
+
+                TextField(L("container.network_field", locale: locale), text: $network, prompt: Text(L("container.default", locale: locale)))
             }
             .formStyle(.grouped)
 
             HStack {
-                Button("Cancel") { dismiss() }
-                Button("Create") {
-                    Task { await createContainer() }
-                }
-                .buttonStyle(.borderedProminent)
+                Button { dismiss() } label: { LocalizedText("common.cancel") }
+                Button { Task { await createContainer() } } label: { LocalizedText("container.create_btn") }
+                    .buttonStyle(.borderedProminent)
             }
 
             if let err = errorMessage {
@@ -363,6 +363,7 @@ struct CreateContainerView: View {
 struct RunContainerView: View {
     let appState: AppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) var locale
     @State private var name = ""
     @State private var image = "alpine"
     @State private var command = ""
@@ -373,27 +374,30 @@ struct RunContainerView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Run Container")
+            LocalizedText("container.run")
                 .font(.headline)
 
             Form {
-                TextField("Name (optional)", text: $name)
-                TextField("Image", text: $image)
-                TextField("Command (optional)", text: $command, prompt: Text("Interactive shell"))
+                TextField(L("container.name_optional", locale: locale), text: $name)
+                TextField(L("col.image", locale: locale), text: $image)
+                TextField(L("container.command_optional", locale: locale), text: $command, prompt: Text(L("container.interactive_shell", locale: locale)))
 
-                Stepper("CPUs: \(cpus)", value: $cpus, in: 1...16)
-                Stepper("Memory (MB): \(memoryMB)", value: $memoryMB, in: 64...65536, step: 128)
+                Stepper {
+                    Text("\(L("container.cpus_label", locale: locale)): \(cpus)")
+                } onIncrement: { cpus += 1 } onDecrement: { cpus = max(1, cpus - 1) }
 
-                TextField("Network", text: $network, prompt: Text("default"))
+                Stepper {
+                    Text("\(L("container.memory_label", locale: locale)): \(memoryMB)")
+                } onIncrement: { memoryMB += 128; memoryMB = min(65536, memoryMB) } onDecrement: { memoryMB -= 128; memoryMB = max(64, memoryMB) }
+
+                TextField(L("container.network_field", locale: locale), text: $network, prompt: Text(L("container.default", locale: locale)))
             }
             .formStyle(.grouped)
 
             HStack {
-                Button("Cancel") { dismiss() }
-                Button("Run") {
-                    Task { await runContainer() }
-                }
-                .buttonStyle(.borderedProminent)
+                Button { dismiss() } label: { LocalizedText("common.cancel") }
+                Button { Task { await runContainer() } } label: { LocalizedText("container.run_btn") }
+                    .buttonStyle(.borderedProminent)
             }
 
             if let err = errorMessage {
@@ -436,22 +440,21 @@ struct ExecContainerView: View {
     let containerId: String
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) var locale
     @State private var command = "/bin/sh"
     @State private var errorMessage: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Execute in Container \(containerId.truncated(12))")
+            Text("\(L("container.exec_in", locale: locale)) \(containerId.truncated(12))")
                 .font(.headline)
 
-            TextField("Command", text: $command)
+            TextField(L("container.command", locale: locale), text: $command)
 
             HStack {
-                Button("Cancel") { dismiss() }
-                Button("Execute") {
-                    Task { await exec() }
-                }
-                .buttonStyle(.borderedProminent)
+                Button { dismiss() } label: { LocalizedText("common.cancel") }
+                Button { Task { await exec() } } label: { LocalizedText("container.execute_btn") }
+                    .buttonStyle(.borderedProminent)
             }
 
             if let err = errorMessage {

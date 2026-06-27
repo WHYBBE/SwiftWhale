@@ -2,10 +2,11 @@ import SwiftUI
 
 struct MachineListView: View {
     @Bindable var appState: AppState
+    @Environment(\.locale) var locale
     var body: some View {
         VStack {
             Table(appState.machines, selection: $appState.selectedMachineId) {
-                TableColumn("Name") { m in
+                TableColumn("\(L("col.name", locale: locale))") { m in
                     HStack {
                         Text(m.id)
                         if m.id == appState.defaultMachineId {
@@ -16,30 +17,30 @@ struct MachineListView: View {
                     }
                 }.width(min: 120)
 
-                TableColumn("Image") { m in
+                TableColumn("\(L("col.image", locale: locale))") { m in
                     Text(m.configuration.image.reference)
                 }.width(min: 150)
 
-                TableColumn("State") { m in
+                TableColumn("\(L("col.state", locale: locale))") { m in
                     HStack {
                         StatusDot(status: m.status)
-                        Text(m.status.rawValue)
+                        LocalizedText(m.status.localizationKey)
                     }
                 }.width(min: 80)
 
-                TableColumn("IP") { m in
+                TableColumn("\(L("col.ip", locale: locale))") { m in
                     Text(m.ipAddress ?? "-")
                 }.width(min: 100)
 
-                TableColumn("CPUs") { m in
+                TableColumn("\(L("col.cpus", locale: locale))") { m in
                     Text("\(m.bootConfig.cpus)")
                 }.width(min: 40)
 
-                TableColumn("Memory") { m in
+                TableColumn("\(L("col.memory", locale: locale))") { m in
                     Text(ByteCountFormatter.string(fromByteCount: Int64(m.bootConfig.memoryInBytes), countStyle: .memory))
                 }.width(min: 70)
 
-                TableColumn("DNS") { m in
+                TableColumn("\(L("col.dns", locale: locale))") { m in
                     Text(m.configuration.dnsName)
                 }.width(min: 120)
             }
@@ -56,6 +57,7 @@ struct MachineListView: View {
 struct MachineDetailView: View {
     let machine: MachineSnapshot
     @Bindable var appState: AppState
+    @Environment(\.locale) var locale
     @State private var errorMessage: String?
 
     var body: some View {
@@ -69,66 +71,41 @@ struct MachineDetailView: View {
             }
 
             HStack(spacing: 16) {
-                LabeledContent("Image", value: machine.configuration.image.reference)
-                LabeledContent("OS", value: machine.configuration.platform.os)
-                LabeledContent("Status", value: machine.status.rawValue)
+                LabeledContent(L("machine.image", locale: locale), value: machine.configuration.image.reference)
+                LabeledContent(L("col.os", locale: locale), value: machine.configuration.platform.os)
+                LabeledContent(L("machine.status", locale: locale), value: L(machine.status.localizationKey, locale: locale))
             }
 
             HStack(spacing: 16) {
-                LabeledContent("CPUs", value: "\(machine.bootConfig.cpus)")
-                LabeledContent("Memory", value: ByteCountFormatter.string(fromByteCount: Int64(machine.bootConfig.memoryInBytes), countStyle: .memory))
-                if let ip = machine.ipAddress { LabeledContent("IP", value: ip) }
-                LabeledContent("DNS", value: machine.configuration.dnsName)
-                LabeledContent("Initialized", value: machine.initialized ? "Yes" : "No")
+                LabeledContent(L("col.cpus", locale: locale), value: "\(machine.bootConfig.cpus)")
+                LabeledContent(L("col.memory", locale: locale), value: ByteCountFormatter.string(fromByteCount: Int64(machine.bootConfig.memoryInBytes), countStyle: .memory))
+                if let ip = machine.ipAddress { LabeledContent(L("col.ip", locale: locale), value: ip) }
+                LabeledContent(L("col.dns", locale: locale), value: machine.configuration.dnsName)
+                LabeledContent(L("machine.initialized", locale: locale), value: machine.initialized ? L("common.yes", locale: locale) : L("common.no", locale: locale))
             }
 
-            LabeledContent("User", value: "\(machine.configuration.userSetup.username) (\(machine.configuration.userSetup.uid):\(machine.configuration.userSetup.gid))")
-            LabeledContent("Home Mount", value: machine.bootConfig.homeMount)
+            LabeledContent(L("machine.user", locale: locale), value: "\(machine.configuration.userSetup.username) (\(machine.configuration.userSetup.uid):\(machine.configuration.userSetup.gid))")
+            LabeledContent(L("machine.home_mount", locale: locale), value: machine.bootConfig.homeMount)
 
             Divider()
 
             HStack(spacing: 8) {
                 if machine.status == .stopped {
-                    Button("Boot") {
-                        Task {
-                            do {
-                                try await appState.services.bootMachine(id: machine.id)
-                                appState.machines = try await appState.services.listMachines()
-                            } catch { errorMessage = error.localizedDescription }
-                        }
-                    }.buttonStyle(.borderedProminent)
+                    Button { Task { await bootMachine() } } label: { LocalizedText("machine.boot") }
+                        .buttonStyle(.borderedProminent)
                 }
 
                 if machine.status == .running {
-                    Button("Stop") {
-                        Task {
-                            do {
-                                try await appState.services.stopMachine(id: machine.id)
-                                appState.machines = try await appState.services.listMachines()
-                            } catch { errorMessage = error.localizedDescription }
-                        }
-                    }.buttonStyle(.bordered)
+                    Button { Task { await stopMachine() } } label: { LocalizedText("container.stop") }
+                        .buttonStyle(.bordered)
                 }
 
-                Button("Delete") {
-                    Task {
-                        do {
-                            try await appState.services.deleteMachine(id: machine.id)
-                            appState.machines = try await appState.services.listMachines()
-                            appState.selectedMachineId = nil
-                        } catch { errorMessage = error.localizedDescription }
-                    }
-                }.buttonStyle(.bordered).tint(.red)
+                Button { Task { await deleteMachine() } } label: { LocalizedText("common.delete") }
+                    .buttonStyle(.bordered).tint(.red)
 
                 if machine.id != appState.defaultMachineId {
-                    Button("Set Default") {
-                        Task {
-                            do {
-                                try await appState.services.setDefaultMachine(id: machine.id)
-                                appState.defaultMachineId = try await appState.services.getDefaultMachine()
-                            } catch { errorMessage = error.localizedDescription }
-                        }
-                    }.buttonStyle(.bordered)
+                    Button { Task { await setDefault() } } label: { LocalizedText("machine.set_default") }
+                        .buttonStyle(.bordered)
                 }
             }
 
@@ -137,11 +114,41 @@ struct MachineDetailView: View {
             }
         }.padding()
     }
+
+    func bootMachine() async {
+        do {
+            try await appState.services.bootMachine(id: machine.id)
+            appState.machines = try await appState.services.listMachines()
+        } catch { errorMessage = error.localizedDescription }
+    }
+
+    func stopMachine() async {
+        do {
+            try await appState.services.stopMachine(id: machine.id)
+            appState.machines = try await appState.services.listMachines()
+        } catch { errorMessage = error.localizedDescription }
+    }
+
+    func deleteMachine() async {
+        do {
+            try await appState.services.deleteMachine(id: machine.id)
+            appState.machines = try await appState.services.listMachines()
+            appState.selectedMachineId = nil
+        } catch { errorMessage = error.localizedDescription }
+    }
+
+    func setDefault() async {
+        do {
+            try await appState.services.setDefaultMachine(id: machine.id)
+            appState.defaultMachineId = try await appState.services.getDefaultMachine()
+        } catch { errorMessage = error.localizedDescription }
+    }
 }
 
 struct CreateMachineView: View {
     let appState: AppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) var locale
     @State private var name = ""
     @State private var image = "ubuntu:22.04"
     @State private var cpus = 4
@@ -153,28 +160,34 @@ struct CreateMachineView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Create Machine").font(.headline)
+            LocalizedText("machine.create").font(.headline)
 
             Form {
-                TextField("Name", text: $name, prompt: Text("Derived from image"))
-                TextField("Image", text: $image)
-                Stepper("CPUs: \(cpus)", value: $cpus, in: 1...16)
-                Stepper("Memory (MB): \(memoryMB)", value: $memoryMB, in: 256...65536, step: 256)
-                Picker("Home Mount", selection: $homeMount) {
-                    Text("Read-only").tag("ro")
-                    Text("Read-write").tag("rw")
-                    Text("None").tag("none")
+                TextField(L("machine.name", locale: locale), text: $name, prompt: Text(L("machine.name_hint", locale: locale)))
+                TextField(L("col.image", locale: locale), text: $image)
+
+                Stepper {
+                    Text("\(L("container.cpus_label", locale: locale)): \(cpus)")
+                } onIncrement: { cpus += 1 } onDecrement: { cpus = max(1, cpus - 1) }
+
+                Stepper {
+                    Text("\(L("container.memory_label", locale: locale)): \(memoryMB)")
+                } onIncrement: { memoryMB += 256; memoryMB = min(65536, memoryMB) } onDecrement: { memoryMB -= 256; memoryMB = max(256, memoryMB) }
+
+                Picker(L("machine.home_mount", locale: locale), selection: $homeMount) {
+                    Text(L("machine.read_only", locale: locale)).tag("ro")
+                    Text(L("machine.read_write", locale: locale)).tag("rw")
+                    Text(L("machine.none", locale: locale)).tag("none")
                 }
-                Toggle("Set as Default", isOn: $setDefault)
+                Toggle(L("machine.set_as_default", locale: locale), isOn: $setDefault)
             }.formStyle(.grouped)
 
-            if isCreating { ProgressView("Creating machine...") }
+            if isCreating { ProgressView(L("machine.creating", locale: locale)) }
 
             HStack {
-                Button("Cancel") { dismiss() }
-                Button("Create & Boot") {
-                    Task { await createMachine() }
-                }.buttonStyle(.borderedProminent).disabled(isCreating)
+                Button { dismiss() } label: { LocalizedText("common.cancel") }
+                Button { Task { await createMachine() } } label: { LocalizedText("machine.create_boot") }
+                    .buttonStyle(.borderedProminent).disabled(isCreating)
             }
 
             if let err = errorMessage { Text(err).foregroundStyle(.red).font(.caption) }

@@ -25,20 +25,20 @@ struct ContentView: View {
                 Button {
                     Task { await appState.refresh() }
                 } label: {
-                    Label("Refresh", systemImage: "arrow.clockwise")
+                    Label { LocalizedText("toolbar.refresh") } icon: { Image(systemName: "arrow.clockwise") }
                 }
 
                 if appState.selectedSection == .containers {
                     Button {
                         appState.showRunContainer = true
                     } label: {
-                        Label("Run Container", systemImage: "play")
+                        Label { LocalizedText("toolbar.run_container") } icon: { Image(systemName: "play") }
                     }
 
                     Button {
                         appState.showCreateContainer = true
                     } label: {
-                        Label("Create Container", systemImage: "plus")
+                        Label { LocalizedText("toolbar.create_container") } icon: { Image(systemName: "plus") }
                     }
                 }
 
@@ -46,7 +46,7 @@ struct ContentView: View {
                     Button {
                         appState.showPullImage = true
                     } label: {
-                        Label("Pull Image", systemImage: "arrow.down.circle")
+                        Label { LocalizedText("toolbar.pull_image") } icon: { Image(systemName: "arrow.down.circle") }
                     }
                 }
 
@@ -54,7 +54,7 @@ struct ContentView: View {
                     Button {
                         appState.showCreateNetwork = true
                     } label: {
-                        Label("Create Network", systemImage: "plus")
+                        Label { LocalizedText("toolbar.create_network") } icon: { Image(systemName: "plus") }
                     }
                 }
 
@@ -62,7 +62,7 @@ struct ContentView: View {
                     Button {
                         appState.showCreateVolume = true
                     } label: {
-                        Label("Create Volume", systemImage: "plus")
+                        Label { LocalizedText("toolbar.create_volume") } icon: { Image(systemName: "plus") }
                     }
                 }
 
@@ -70,7 +70,7 @@ struct ContentView: View {
                     Button {
                         appState.showCreateMachine = true
                     } label: {
-                        Label("Create Machine", systemImage: "plus")
+                        Label { LocalizedText("toolbar.create_machine") } icon: { Image(systemName: "plus") }
                     }
                 }
             }
@@ -124,7 +124,7 @@ struct SidebarView: View {
 
     var body: some View {
         List(NavigationSection.allCases, selection: $appState.selectedSection) { section in
-            Label(section.rawValue, systemImage: section.iconName)
+            Label { LocalizedText(section.displayName) } icon: { Image(systemName: section.iconName) }
                 .tag(section)
         }
         .listStyle(.sidebar)
@@ -134,7 +134,7 @@ struct SidebarView: View {
                     Circle()
                         .fill(.green)
                         .frame(width: 8, height: 8)
-                    Text("Services Running")
+                    LocalizedText("status.services_running")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -153,7 +153,7 @@ struct ServiceNotRunningView: View {
                 .font(.system(size: 48))
                 .foregroundStyle(.orange)
 
-            Text("Container Services Not Running")
+            LocalizedText("services.not_running")
                 .font(.title2.bold())
 
             if let msg = appState.errorMessage {
@@ -163,24 +163,24 @@ struct ServiceNotRunningView: View {
                     .multilineTextAlignment(.center)
             }
 
-            Text("Run `container system start` in Terminal to start services, or click below.")
+            LocalizedText("services.start_hint")
                 .font(.body)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
 
-            Button("Try Starting Services") {
-                Task { @MainActor in
-                    try? await runSystemStart()
-                    try? await Task.sleep(for: .seconds(3))
-                    await appState.refresh()
-                }
+            Button { Task { @MainActor in
+                try? await runSystemStart()
+                try? await Task.sleep(for: .seconds(3))
+                await appState.refresh()
+            }} label: {
+                LocalizedText("services.try_start")
             }
             .buttonStyle(.borderedProminent)
 
-            Button("Refresh") {
-                Task { @MainActor in
-                    await appState.refresh()
-                }
+            Button { Task { @MainActor in
+                await appState.refresh()
+            }} label: {
+                LocalizedText("toolbar.refresh")
             }
             .buttonStyle(.bordered)
         }

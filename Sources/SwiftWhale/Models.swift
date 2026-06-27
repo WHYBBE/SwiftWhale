@@ -2,6 +2,15 @@ import Foundation
 
 enum RuntimeStatus: String, Codable, CaseIterable, Sendable {
     case unknown, stopped, running, stopping
+
+    var localizationKey: String {
+        switch self {
+        case .running: "status.running"
+        case .stopped: "status.stopped"
+        case .stopping: "status.stopping"
+        case .unknown: "status.unknown"
+        }
+    }
 }
 
 struct ContainerSnapshot: Codable, Sendable, Identifiable {

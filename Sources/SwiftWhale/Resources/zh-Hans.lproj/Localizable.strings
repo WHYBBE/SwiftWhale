@@ -1,0 +1,237 @@
+/* Navigation Sections */
+"section.containers" = "容器";
+"section.images" = "镜像";
+"section.networks" = "网络";
+"section.volumes" = "卷";
+"section.machines" = "虚拟机";
+"section.builder" = "构建器";
+"section.registry" = "仓库";
+"section.system" = "系统";
+
+/* Status */
+"status.running" = "运行中";
+"status.stopped" = "已停止";
+"status.stopping" = "正在停止";
+"status.unknown" = "未知";
+"status.services_running" = "服务运行中";
+
+/* Services Not Running */
+"services.not_running" = "容器服务未运行";
+"services.start_hint" = "在终端运行 `container system start` 启动服务，或点击下方按钮。";
+"services.try_start" = "尝试启动服务";
+
+/* Toolbar */
+"toolbar.refresh" = "刷新";
+"toolbar.run_container" = "运行容器";
+"toolbar.create_container" = "创建容器";
+"toolbar.pull_image" = "拉取镜像";
+"toolbar.create_network" = "创建网络";
+"toolbar.create_volume" = "创建卷";
+"toolbar.create_machine" = "创建虚拟机";
+
+/* Common */
+"common.cancel" = "取消";
+"common.delete" = "删除";
+"common.create" = "创建";
+"common.refresh" = "刷新";
+"common.yes" = "是";
+"common.no" = "否";
+
+/* Table Columns - Containers */
+"col.id" = "ID";
+"col.image" = "镜像";
+"col.os" = "系统";
+"col.arch" = "架构";
+"col.state" = "状态";
+"col.ip" = "IP";
+"col.cpus" = "CPU数";
+"col.memory" = "内存";
+"col.started" = "启动时间";
+
+/* Table Columns - Images */
+"col.name" = "名称";
+"col.tag" = "标签";
+"col.digest" = "摘要";
+"col.size" = "大小";
+"col.created" = "创建时间";
+"col.variants" = "变体";
+
+/* Table Columns - Networks */
+"col.mode" = "模式";
+"col.subnet" = "子网";
+"col.gateway" = "网关";
+"col.plugin" = "插件";
+"col.builtin" = "内置";
+
+/* Table Columns - Volumes */
+"col.type" = "类型";
+"col.driver" = "驱动";
+"col.format" = "格式";
+
+/* Table Columns - Machines */
+"col.dns" = "DNS";
+
+/* Container Detail */
+"container.networks" = "网络";
+"container.labels" = "标签";
+"container.start" = "启动";
+"container.stop" = "停止";
+"container.kill" = "强制终止";
+"container.exec" = "执行";
+"container.stats" = "统计";
+"container.logs" = "日志";
+"container.resource_usage" = "资源使用";
+"container.cpu" = "CPU";
+"container.net_rx" = "网络接收";
+"container.net_tx" = "网络发送";
+"container.processes" = "进程数";
+
+/* Container Create/Run */
+"container.create" = "创建容器";
+"container.run" = "运行容器";
+"container.name_optional" = "名称（可选）";
+"container.command_optional" = "命令（可选）";
+"container.default_from_image" = "镜像默认";
+"container.cpus_label" = "CPU数";
+"container.memory_label" = "内存 (MB)";
+"container.network_field" = "网络";
+"container.default" = "默认";
+"container.create_btn" = "创建";
+"container.run_btn" = "运行";
+"container.interactive_shell" = "交互式终端";
+
+/* Container Exec */
+"container.exec_in" = "在容器中执行";
+"container.command" = "命令";
+"container.execute_btn" = "执行";
+
+/* Search */
+"search.containers" = "搜索容器";
+"search.images" = "搜索镜像";
+
+/* Image Detail */
+"image.digest" = "摘要";
+"image.reference" = "引用";
+"image.variants" = "变体";
+"image.delete" = "删除镜像";
+"image.tag" = "标记镜像";
+"image.source" = "源";
+"image.target_tag" = "目标标签";
+"image.apply_tag" = "应用标签";
+"image.target_hint" = "例如 myrepo/myimage:v2";
+
+/* Image Pull */
+"image.pull" = "拉取镜像";
+"image.reference_field" = "镜像引用";
+"image.pull_hint" = "例如 alpine, docker.io/library/ubuntu:22.04";
+"image.pulling" = "正在拉取镜像...";
+"image.pull_btn" = "拉取";
+"image.pull_failed_template" = "拉取失败，退出码 %d";
+
+/* Network Detail/Create */
+"network.mode" = "模式";
+"network.plugin" = "插件";
+"network.builtin" = "内置";
+"network.ipv4_subnet" = "IPv4 子网";
+"network.ipv4_gateway" = "IPv4 网关";
+"network.ipv6_subnet" = "IPv6 子网";
+"network.delete" = "删除网络";
+"network.create" = "创建网络";
+"network.name" = "名称";
+"network.nat" = "NAT";
+"network.host_only" = "仅主机";
+"network.internal" = "内部（仅主机）";
+"network.ipv4_subnet_optional" = "IPv4 子网（可选）";
+"network.ipv4_hint" = "例如 10.0.1.0/24";
+"network.ipv6_subnet_optional" = "IPv6 子网（可选）";
+"network.ipv6_hint" = "例如 fd00::/64";
+"network.plugin_field" = "插件";
+
+/* Volume Detail/Create */
+"volume.anonymous" = "匿名";
+"volume.named" = "命名";
+"volume.source" = "源路径";
+"volume.delete" = "删除卷";
+"volume.create" = "创建卷";
+"volume.name" = "名称";
+
+/* Machine Detail/Create */
+"machine.image" = "镜像";
+"machine.status" = "状态";
+"machine.initialized" = "已初始化";
+"machine.user" = "用户";
+"machine.home_mount" = "主目录挂载";
+"machine.boot" = "启动";
+"machine.set_default" = "设为默认";
+"machine.create" = "创建虚拟机";
+"machine.name_hint" = "从镜像名派生";
+"machine.read_only" = "只读";
+"machine.read_write" = "读写";
+"machine.none" = "无";
+"machine.set_as_default" = "设为默认";
+"machine.creating" = "正在创建虚拟机...";
+"machine.create_boot" = "创建并启动";
+
+/* System Views */
+"system.health" = "系统健康";
+"system.app_root" = "应用根目录";
+"system.install_root" = "安装根目录";
+"system.log_root" = "日志根目录";
+"system.api_version" = "API 版本";
+"system.commit" = "提交";
+"system.build" = "构建";
+"system.app_name" = "应用名称";
+"system.no_health" = "无健康数据";
+"system.disk_usage" = "磁盘使用";
+"system.images" = "镜像";
+"system.containers" = "容器";
+"system.volumes" = "卷";
+"system.total" = "总计";
+"system.active" = "活跃";
+"system.reclaimable" = "可回收";
+"system.no_disk" = "无磁盘使用数据";
+"system.services_control" = "服务控制";
+"system.start_services" = "启动服务";
+"system.stop_services" = "停止服务";
+"system.kernel" = "内核";
+"system.show_kernel" = "显示默认内核";
+"system.install_kernel" = "安装推荐内核";
+"system.dns" = "DNS 域名";
+"system.list_dns" = "列出 DNS 域名";
+"system.logs" = "系统日志";
+"system.view_logs" = "查看系统日志";
+
+/* Builder */
+"builder.title" = "BuildKit 构建器";
+"builder.start" = "启动构建器";
+"builder.stop" = "停止构建器";
+"builder.delete" = "删除构建器";
+"builder.build_image" = "构建镜像";
+"builder.build_hint" = "在终端使用 `container build` 从 Dockerfile 构建镜像。";
+"builder.open_guide" = "打开构建指南";
+
+/* Registry */
+"registry.logins" = "仓库登录";
+"registry.no_logins" = "未找到仓库登录";
+"registry.logout" = "注销";
+"registry.login_to" = "登录仓库";
+"registry.hostname" = "仓库主机名";
+"registry.username" = "用户名";
+"registry.login_btn" = "登录";
+"registry.refresh_logins" = "刷新登录";
+"registry.hostname_hint" = "例如 docker.io";
+
+/* Settings */
+"settings.general" = "通用";
+"settings.appearance" = "外观";
+"settings.language" = "语言";
+"settings.theme" = "主题";
+"settings.preview" = "预览";
+
+/* Theme/Language Display Names */
+"theme.system" = "跟随系统";
+"theme.light" = "浅色";
+"theme.dark" = "深色";
+"lang.system" = "跟随系统";
+"lang.en" = "English";
+"lang.zh_hans" = "简体中文";

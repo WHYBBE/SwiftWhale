@@ -2,6 +2,7 @@ import SwiftUI
 
 struct StatusBadge: View {
     let status: RuntimeStatus
+    @Environment(\.locale) var locale
 
     private var color: Color {
         switch status {
@@ -22,7 +23,7 @@ struct StatusBadge: View {
     }
 
     var body: some View {
-        Text(status.rawValue)
+        Text(L(status.localizationKey, locale: locale))
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
             .background(bgColor)

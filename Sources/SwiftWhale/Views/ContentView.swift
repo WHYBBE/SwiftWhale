@@ -6,12 +6,16 @@ struct ContentView: View {
     var body: some View {
         @Bindable var appState = appState
 
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: .constant(.all)) {
             SidebarView(appState: appState)
+                .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 260)
         } detail: {
             detailView
+                .id(appState.selectedSection)
+                .clipShape(Rectangle())
+                .background(.windowBackground)
         }
-        .navigationSplitViewStyle(.balanced)
+        .navigationSplitViewStyle(.prominentDetail)
         .task(id: "startup") {
             await appState.refresh()
         }

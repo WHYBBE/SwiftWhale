@@ -4,7 +4,7 @@ import Foundation
 @Observable
 class AppState {
     var selectedSection: NavigationSection = .containers
-    var servicesRunning = false
+    var servicesRunning = true
     var health: SystemHealth?
     var errorMessage: String?
     var isRefreshing = false

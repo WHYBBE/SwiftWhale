@@ -13,7 +13,6 @@ struct ContentView: View {
         } detail: {
             detailView
                 .id(appState.selectedSection)
-                .clipShape(Rectangle())
                 .background(.windowBackground)
         }
         .navigationSplitViewStyle(.prominentDetail)

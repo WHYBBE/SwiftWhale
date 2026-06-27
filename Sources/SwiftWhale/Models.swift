@@ -82,9 +82,21 @@ struct ResourceConfig: Codable, Sendable {
 struct PlatformInfo: Codable, Sendable {
     var os: String
     var arch: String
+    var operatingSystem: String
+    var architecture: String
     var variant: String?
 
-    static let current = PlatformInfo(os: "linux", arch: HostArch.current.rawValue)
+    enum CodingKeys: String, CodingKey {
+        case os, arch, operatingSystem, architecture, variant
+    }
+
+    static let current = PlatformInfo(
+        os: "linux",
+        arch: HostArch.current.rawValue,
+        operatingSystem: "linux",
+        architecture: HostArch.current.rawValue,
+        variant: ""
+    )
 
     enum HostArch: String, Codable {
         case arm64 = "arm64"
@@ -320,7 +332,18 @@ struct ResourceUsage: Codable, Sendable {
 
 struct KernelInfo: Codable, Sendable {
     var path: String
-    var platform: PlatformInfo
+    var platform: KernelPlatform
+    var commandLine: KernelCommandLine?
+
+    struct KernelPlatform: Codable, Sendable {
+        var os: String
+        var architecture: String
+    }
+
+    struct KernelCommandLine: Codable, Sendable {
+        var kernelArgs: [String]
+        var initArgs: [String]
+    }
 }
 
 struct PublishPort: Codable, Sendable {

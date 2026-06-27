@@ -140,7 +140,7 @@ struct SystemView: View {
     func showKernel() async {
         do {
             let kernel = try await appState.services.getDefaultKernel()
-            errorMessage = "Kernel: \(kernel.path) (\(kernel.platform.os)/\(kernel.platform.arch))"
+            errorMessage = "Kernel: \(kernel.path) (\(kernel.platform.os)/\(kernel.platform.architecture))"
         } catch {
             errorMessage = error.localizedDescription
         }

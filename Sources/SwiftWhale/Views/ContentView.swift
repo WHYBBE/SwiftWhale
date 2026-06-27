@@ -2,7 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @State private var appState = AppState()
-    @State private var columnVisibility: NavigationSplitViewVisibility = .all
+    @State private var columnVisibility: NavigationSplitViewVisibility = .detailOnly
 
     var body: some View {
         @Bindable var appState = appState
@@ -17,6 +17,8 @@ struct ContentView: View {
         }
         .navigationSplitViewStyle(.prominentDetail)
         .task(id: "startup") {
+            try? await Task.sleep(for: .milliseconds(300))
+            columnVisibility = .all
             await appState.refresh()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in

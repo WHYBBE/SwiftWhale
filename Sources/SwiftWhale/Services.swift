@@ -13,7 +13,7 @@ class AppState {
     var selectedContainerId: String?
     var containerStats: ContainerStats?
 
-    var images: [ImageResource] = []
+    var images: [ImageDescription] = []
     var selectedImageName: String?
 
     var networks: [NetworkResource] = []
@@ -80,7 +80,11 @@ class AppState {
 
         do {
             self.images = try await services.listImages()
-        } catch { self.errorMessage = error.localizedDescription }
+            NSLog("SwiftWhale images count: \(self.images.count)")
+        } catch {
+            NSLog("SwiftWhale list images error: \(error)")
+            self.errorMessage = error.localizedDescription
+        }
 
         do {
             self.networks = try await services.listNetworks()
@@ -299,13 +303,21 @@ class Services {
         return try JSONDecoder().decode(ContainerStats.self, from: data)
     }
 
-    func listImages() async throws -> [ImageResource] {
+    func listImages() async throws -> [ImageDescription] {
         let msg = XPCMessage(route: ImageRoute.imageList.rawValue)
         let response = try await imageClient.send(msg, responseTimeout: .seconds(10))
         if let err = response.error() { throw err }
-        let data = response.dataNoCopy(key: "images")
+        let data = response.dataNoCopy(key: "imageDescriptions")
         guard let data else { return [] }
-        return try JSONDecoder().decode([ImageResource].self, from: data)
+        do {
+            return try JSONDecoder().decode([ImageDescription].self, from: data)
+        } catch {
+            NSLog("SwiftWhale image decode error: \(error)")
+            if let jsonString = String(data: data, encoding: .utf8) {
+                NSLog("SwiftWhale image JSON: \(jsonString.prefix(2000))")
+            }
+            throw error
+        }
     }
 
     func deleteImage(reference: String) async throws {

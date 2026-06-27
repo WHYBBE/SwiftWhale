@@ -215,11 +215,6 @@ struct PlatformInfo: Codable, Sendable {
     }
 }
 
-struct ImageDescription: Codable, Sendable {
-    var reference: String
-    var descriptor: DescriptorInfo
-}
-
 struct DescriptorInfo: Codable, Sendable {
     var digest: String
     var mediaType: String
@@ -372,30 +367,15 @@ struct ContainerListFilters: Codable, Sendable {
     }
 }
 
-struct ImageResource: Codable, Sendable, Identifiable {
-    var configuration: ImageConfigInfo
-    var variants: [ImageVariant]
-    var displayReference: String
+struct ImageDescription: Codable, Sendable, Identifiable {
+    var reference: String
+    var descriptor: DescriptorInfo
 
     var id: String {
-        let d = configuration.descriptor.digest
+        let d = descriptor.digest
         guard let ci = d.firstIndex(of: ":") else { return d }
         return String(d[d.index(after: ci)...])
     }
-    var name: String { configuration.name }
-    var creationDate: Date { configuration.creationDate }
-}
-
-struct ImageConfigInfo: Codable, Sendable {
-    var creationDate: Date
-    var name: String
-    var descriptor: DescriptorInfo
-}
-
-struct ImageVariant: Codable, Sendable {
-    var platform: PlatformInfo
-    var digest: String
-    var size: Int64
 }
 
 struct NetworkConfiguration: Codable, Sendable {

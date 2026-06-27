@@ -7,12 +7,12 @@ struct ImageListView: View {
         VStack {
             Table(filteredImages, selection: $appState.selectedImageName) {
                 TableColumn("\(L("col.name", locale: locale))") { img in
-                    Text(img.displayReference).help(img.name)
+                    Text(img.reference).help(img.reference)
                 }
                 .width(min: 150)
 
                 TableColumn("\(L("col.tag", locale: locale))") { img in
-                    let parts = img.name.split(separator: ":")
+                    let parts = img.reference.split(separator: ":")
                     Text(parts.count > 1 ? String(parts.last!) : "latest")
                 }
                 .width(min: 60)
@@ -22,56 +22,36 @@ struct ImageListView: View {
                 }
                 .width(min: 100)
 
-                TableColumn("\(L("col.os", locale: locale))") { img in
-                    if let v = img.variants.first { Text(v.platform.os) } else { Text("-") }
-                }
-                .width(min: 40)
-
-                TableColumn("\(L("col.arch", locale: locale))") { img in
-                    if let v = img.variants.first { Text(v.platform.arch) } else { Text("-") }
-                }
-                .width(min: 50)
-
                 TableColumn("\(L("col.size", locale: locale))") { img in
-                    if let v = img.variants.first {
-                        Text(ByteCountFormatter.string(fromByteCount: v.size, countStyle: .file))
+                    if let size = img.descriptor.size {
+                        Text(ByteCountFormatter.string(fromByteCount: size, countStyle: .file))
                     } else { Text("-") }
                 }
                 .width(min: 70)
-
-                TableColumn("\(L("col.created", locale: locale))") { img in
-                    Text(img.creationDate, style: .relative)
-                }
-                .width(min: 80)
-
-                TableColumn("\(L("col.variants", locale: locale))") { img in
-                    Text("\(img.variants.count)")
-                }
-                .width(min: 50)
             }
             .tableStyle(.inset(alternatesRowBackgrounds: true))
 
             if let selectedName = appState.selectedImageName,
-               let image = appState.images.first(where: { $0.name == selectedName }) {
+               let image = appState.images.first(where: { $0.reference == selectedName }) {
                 ImageDetailView(image: image, appState: appState)
             }
         }
         .searchable(text: $appState.searchText, prompt: L("search.images", locale: locale))
     }
 
-    private var filteredImages: [ImageResource] {
+    private var filteredImages: [ImageDescription] {
         if appState.searchText.isEmpty {
             return appState.images
         }
         return appState.images.filter { img in
-            img.displayReference.localizedCaseInsensitiveContains(appState.searchText) ||
+            img.reference.localizedCaseInsensitiveContains(appState.searchText) ||
             img.id.localizedCaseInsensitiveContains(appState.searchText)
         }
     }
 }
 
 struct ImageDetailView: View {
-    let image: ImageResource
+    let image: ImageDescription
     let appState: AppState
     @Environment(\.locale) var locale
     @State private var errorMessage: String?
@@ -81,24 +61,12 @@ struct ImageDetailView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(image.displayReference)
+            Text(image.reference)
                 .font(.headline)
 
-            LabeledContent(L("image.digest", locale: locale), value: image.configuration.descriptor.digest)
-            LabeledContent(L("image.reference", locale: locale), value: image.name)
-
-            if !image.variants.isEmpty {
-                Text(L("image.variants", locale: locale))
-                    .font(.subheadline.bold())
-                ForEach(image.variants, id: \.digest) { variant in
-                    HStack(spacing: 8) {
-                        Text(variant.platform.os)
-                        Text(variant.platform.arch)
-                        Text("\(L("col.size", locale: locale)): \(ByteCountFormatter.string(fromByteCount: variant.size, countStyle: .file))")
-                        Text("\(L("col.digest", locale: locale)): \(variant.digest.truncated(12))")
-                    }
-                    .font(.caption)
-                }
+            LabeledContent(L("image.digest", locale: locale), value: image.descriptor.digest)
+            if let size = image.descriptor.size {
+                LabeledContent(L("col.size", locale: locale), value: ByteCountFormatter.string(fromByteCount: size, countStyle: .file))
             }
 
             Divider()
@@ -108,7 +76,7 @@ struct ImageDetailView: View {
                     .buttonStyle(.bordered)
                     .tint(.red)
 
-                Button { tagSource = image.name; showTagSheet = true } label: { LocalizedText("image.tag") }
+                Button { tagSource = image.reference; showTagSheet = true } label: { LocalizedText("image.tag") }
                     .buttonStyle(.bordered)
             }
 
@@ -136,7 +104,7 @@ struct ImageDetailView: View {
 
     func deleteImage() async {
         do {
-            try await appState.services.deleteImage(reference: image.name)
+            try await appState.services.deleteImage(reference: image.reference)
             appState.images = try await appState.services.listImages()
             appState.selectedImageName = nil
         } catch { errorMessage = error.localizedDescription }

@@ -491,7 +491,7 @@ class Services {
     func bootMachine(id: String) async throws {
         let process = Process()
         process.executableURL = URL(filePath: "/usr/bin/env")
-        process.arguments = ["container", "machine", "start", id]
+        process.arguments = ["container", "machine", "run", "-n", id, "-d", "/bin/true"]
         let pipe = Pipe()
         process.standardOutput = pipe
         process.standardError = pipe

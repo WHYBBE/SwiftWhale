@@ -25,6 +25,11 @@ struct SwiftWhaleApp: App {
         .defaultSize(width: 1100, height: 700)
         .commands {
             SidebarCommands()
+            CommandGroup(replacing: .appInfo) {
+                Button("About SwiftWhale") {
+                    AboutPanel.show()
+                }
+            }
         }
 
         Settings {

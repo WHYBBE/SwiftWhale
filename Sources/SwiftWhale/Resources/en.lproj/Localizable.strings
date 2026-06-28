@@ -261,6 +261,10 @@
 "settings.rescan" = "Rescan";
 "settings.terminal_default" = "Default terminal for exec/attach";
 
+/* About */
+"about.version" = "Version";
+"about.description" = "A macOS GUI for Apple's container CLI.\nManage Linux containers and machines on Apple Silicon.";
+
 /* Theme/Language Display Names */
 "theme.system" = "System";
 "theme.light" = "Light";

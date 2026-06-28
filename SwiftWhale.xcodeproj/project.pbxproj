@@ -15,6 +15,7 @@
 		691E809C553FE8352DFC6DB2 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58C5E9E5D9DF20B387B9A7ED /* App.swift */; };
 		6ABBCF930D728DC65AD63495 /* Services.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC585B4890597C782DCC5B7C /* Services.swift */; };
 		83E02D312A77883A35B2C74C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1A289B5803627E8FB1168163 /* Assets.xcassets */; };
+		9FF3E07AD3ED24438183A40D /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBD3E00243FC6C927B73CEB1 /* AboutView.swift */; };
 		AFFAAEE123F2EDA150ACEB71 /* XcodeShim.swift in Sources */ = {isa = PBXBuildFile; fileRef = D87F03F1808D2E3C50938B94 /* XcodeShim.swift */; };
 		B313CAC1859E997B3A782DF0 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = A834F8F3DD97C6400243663E /* Models.swift */; };
 		B46039DFBDA606BCE6770975 /* NetworkViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 011510E1D6D11249A517BBF3 /* NetworkViews.swift */; };
@@ -43,6 +44,7 @@
 		A8FF0C89E5FF3230F483EAE4 /* ImageViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageViews.swift; sourceTree = "<group>"; };
 		B6C70D98AC6A4806B7A92881 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
 		D87F03F1808D2E3C50938B94 /* XcodeShim.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XcodeShim.swift; sourceTree = "<group>"; };
+		DBD3E00243FC6C927B73CEB1 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
 		E398A599823F9F1583AD643A /* L.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = L.swift; sourceTree = "<group>"; };
 		EC585B4890597C782DCC5B7C /* Services.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Services.swift; sourceTree = "<group>"; };
 		EDF1DF4E5CF78F9854A566B6 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
@@ -69,6 +71,7 @@
 		5FF69899C5029E2E5EE992FB /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				DBD3E00243FC6C927B73CEB1 /* AboutView.swift */,
 				459C7E30B9D899BFDA61E4C5 /* ContainerViews.swift */,
 				0DFFAA4CB741AAC92E02CAA1 /* ContentView.swift */,
 				A8FF0C89E5FF3230F483EAE4 /* ImageViews.swift */,
@@ -186,6 +189,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				9FF3E07AD3ED24438183A40D /* AboutView.swift in Sources */,
 				691E809C553FE8352DFC6DB2 /* App.swift in Sources */,
 				C39BC176477FF211B4FEA2D2 /* AppSettings.swift in Sources */,
 				303084FF55BA9E6538B2AAAA /* ContainerViews.swift in Sources */,
@@ -239,7 +243,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";
 				MARKETING_VERSION = 1.0;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.swiftwhale.app;
+				PRODUCT_BUNDLE_IDENTIFIER = me.whynbnb.SwiftWhale;
 				PRODUCT_NAME = SwiftWhale;
 				SDKROOT = macosx;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
@@ -387,7 +391,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";
 				MARKETING_VERSION = 1.0;
 				ONLY_ACTIVE_ARCH = NO;
-				PRODUCT_BUNDLE_IDENTIFIER = com.swiftwhale.app;
+				PRODUCT_BUNDLE_IDENTIFIER = me.whynbnb.SwiftWhale;
 				PRODUCT_NAME = SwiftWhale;
 				SDKROOT = macosx;
 				SWIFT_COMPILATION_MODE = wholemodule;

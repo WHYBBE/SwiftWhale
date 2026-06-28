@@ -91,4 +91,4 @@ swift run SwiftWhale
 
 ## 项目状态
 
-本项目处于早期开发阶段，GUI 目前能满足一些简单的容器管理需求，但许多功能尚不完善。如遇到 Bug、有新的需求或好的建议，请[提交 Issue](https://github.com/0x574859/SwiftWhale/issues)。感谢使用 SwiftWhale！
+本项目处于早期开发阶段，GUI 目前能满足一些简单的容器管理需求，但许多功能尚不完善。如遇到 Bug、有新的需求或好的建议，请[提交 Issue](https://github.com/WHYBBE/SwiftWhale/issues)。感谢使用 SwiftWhale！

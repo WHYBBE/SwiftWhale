@@ -261,6 +261,10 @@
 "settings.rescan" = "重新扫描";
 "settings.terminal_default" = "执行/连接时使用的默认终端";
 
+/* About */
+"about.version" = "版本";
+"about.description" = "Apple container CLI 的 macOS 图形界面。\n在 Apple Silicon 上管理 Linux 容器与虚拟机。";
+
 /* Theme/Language Display Names */
 "theme.system" = "跟随系统";
 "theme.light" = "浅色";

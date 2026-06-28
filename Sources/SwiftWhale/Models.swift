@@ -388,11 +388,7 @@ struct ImageDescription: Codable, Sendable, Identifiable {
     var reference: String
     var descriptor: DescriptorInfo
 
-    var id: String {
-        let d = descriptor.digest
-        guard let ci = d.firstIndex(of: ":") else { return d }
-        return String(d[d.index(after: ci)...])
-    }
+    var id: String { reference }
 }
 
 struct NetworkConfiguration: Codable, Sendable {

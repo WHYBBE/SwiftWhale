@@ -18,9 +18,9 @@ struct ImageListView: View {
                 .width(min: 60)
 
                 TableColumn("\(L("col.digest", locale: locale))") { img in
-                    Text(img.id.truncated(12)).help(img.id)
+                    Text(img.descriptor.digest.truncated(20)).help(img.descriptor.digest)
                 }
-                .width(min: 100)
+                .width(min: 180)
 
                 TableColumn("\(L("col.size", locale: locale))") { img in
                     if let size = img.descriptor.size {

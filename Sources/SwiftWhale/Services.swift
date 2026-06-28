@@ -218,7 +218,7 @@ class Services {
         } catch {
             NSLog("SwiftWhale container decode error: \(error)")
             if let jsonString = String(data: data, encoding: .utf8) {
-                NSLog("SwiftWhale container JSON: \(jsonString.prefix(2000))")
+                NSLog("SwiftWhale container JSON FULL: \(jsonString)")
             }
             throw error
         }

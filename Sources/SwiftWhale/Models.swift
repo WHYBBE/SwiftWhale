@@ -324,11 +324,28 @@ enum AttachmentOptionValue: Codable, Sendable, Equatable {
 }
 
 struct Attachment: Codable, Sendable {
-    var networkId: String
+    var network: String
     var ipv4Address: String?
     var ipv6Address: String?
+    var ipv4Gateway: String?
     var hostname: String?
     var macAddress: String?
+    var mtu: Int?
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        network = try c.decodeIfPresent(String.self, forKey: .network) ?? ""
+        ipv4Address = try c.decodeIfPresent(String.self, forKey: .ipv4Address)
+        ipv6Address = try c.decodeIfPresent(String.self, forKey: .ipv6Address)
+        ipv4Gateway = try c.decodeIfPresent(String.self, forKey: .ipv4Gateway)
+        hostname = try c.decodeIfPresent(String.self, forKey: .hostname)
+        macAddress = try c.decodeIfPresent(String.self, forKey: .macAddress)
+        mtu = try c.decodeIfPresent(Int.self, forKey: .mtu)
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case network, ipv4Address, ipv6Address, ipv4Gateway, hostname, macAddress, mtu
+    }
 }
 
 struct ContainerStats: Codable, Sendable {

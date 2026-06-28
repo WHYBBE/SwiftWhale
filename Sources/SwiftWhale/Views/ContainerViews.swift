@@ -149,9 +149,9 @@ struct ContainerDetailView: View {
                 VStack(alignment: .leading) {
                     Text(L("container.networks", locale: locale))
                         .font(.subheadline.bold())
-                    ForEach(container.networks, id: \.networkId) { net in
+                    ForEach(container.networks, id: \.network) { net in
                         HStack {
-                            Text(net.networkId)
+                            Text(net.network)
                             if let ip = net.ipv4Address { Text(ip) }
                             if let host = net.hostname { Text(host) }
                         }

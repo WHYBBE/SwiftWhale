@@ -2,9 +2,31 @@
 
 > Built with GLM 5.1/GLM 5.2 + OpenCode vibe coding
 
+<p align="center">
+  <img src="docs/icon.png" alt="SwiftWhale Icon" width="128">
+</p>
+
 [中文文档](README.zh-CN.md)
 
 A macOS SwiftUI GUI application for Apple's [`container`](https://github.com/apple/container) CLI. Manage Linux containers and container machines on Apple Silicon with a native, bilingual (English / Simplified Chinese) interface.
+
+## Screenshots
+
+### Containers
+
+![Containers (English)](docs/preview-container-en.png)
+
+### Container Machines
+
+![Machines (English)](docs/preview-machine-en.png)
+
+### Images
+
+![Images (English)](docs/preview-image-en.png)
+
+### System
+
+![System (English)](docs/preview-system-en.png)
 
 ## Features
 

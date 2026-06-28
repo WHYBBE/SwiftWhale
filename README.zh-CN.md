@@ -2,9 +2,31 @@
 
 > 由 GLM 5.1/GLM 5.2 + OpenCode Vibe Coding 而成
 
+<p align="center">
+  <img src="docs/icon.png" alt="SwiftWhale 图标" width="128">
+</p>
+
 [English](README.md)
 
 macOS SwiftUI 图形界面应用，用于管理 Apple [`container`](https://github.com/apple/container) CLI。在 Apple Silicon 上以原生、中英双语界面管理 Linux 容器和容器虚拟机。
+
+## 界面截图
+
+### 容器
+
+![容器（中文）](docs/preview-container-cn.png)
+
+### 容器虚拟机
+
+![虚拟机（中文）](docs/preview-machine-cn.png)
+
+### 镜像
+
+![镜像（中文）](docs/preview-image-cn.png)
+
+### 系统
+
+![系统（中文）](docs/preview-system-cn.png)
 
 ## 功能
 

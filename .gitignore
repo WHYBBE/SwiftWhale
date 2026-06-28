@@ -3,6 +3,7 @@
 sample/
 .swiftpm/
 DerivedData/
-*.xcodeproj/
-*.xcworkspace/
 xcuserdata/
+*.xcuserstate
+*.xccheckout
+*.moved-aside

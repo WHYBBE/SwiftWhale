@@ -125,6 +125,10 @@ struct MachineDetailView: View {
                 Button { showTerminal = true } label: { LocalizedText("container.attach") }
                     .buttonStyle(.bordered)
                     .disabled(isLoading)
+
+                Button { quickConnect() } label: { LocalizedText("container.quick_connect") }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(isLoading)
             }
 
         if isBooting { ProgressView(L("machine.checking_image", locale: locale)) }
@@ -213,6 +217,21 @@ struct MachineDetailView: View {
             try await appState.services.setDefaultMachine(id: machine.id)
             appState.defaultMachineId = try await appState.services.getDefaultMachine()
         } catch { errorMessage = error.localizedDescription }
+    }
+
+    func quickConnect() {
+        let config = AppSettings.defaultExecConfig
+        var full = "container machine run -n \(machine.id) -i -t"
+        if config.asRoot { full += " --root" }
+        else if !config.user.isEmpty { full += " -u \(config.user)" }
+        if !config.workdir.isEmpty { full += " -w \(config.workdir)" }
+        for env in config.envVars.split(separator: ",") {
+            let t = env.trimmingCharacters(in: .whitespaces)
+            if !t.isEmpty { full += " -e \(t)" }
+        }
+        if !config.command.isEmpty { full += " -- \(config.command)" }
+        let result = AppSettings.openInTerminal(command: full)
+        if !result.success { errorMessage = result.error }
     }
 }
 
@@ -315,6 +334,7 @@ struct MachineTerminalView: View {
     @State private var workdir = ""
     @State private var envVars = ""
     @State private var errorMessage: String?
+    @State private var savedFeedback = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -338,8 +358,19 @@ struct MachineTerminalView: View {
 
             HStack {
                 Button { dismiss() } label: { LocalizedText("common.cancel") }
+                Spacer()
+                Button { resetDefault() } label: { LocalizedText("container.reset_default") }
+                    .buttonStyle(.bordered)
+                Button { saveAsDefault() } label: { LocalizedText("container.save_as_default") }
+                    .buttonStyle(.bordered)
                 Button { openInTerminal() } label: { LocalizedText("container.attach") }
                     .buttonStyle(.borderedProminent)
+            }
+
+            if savedFeedback {
+                Text(L("container.save_as_default", locale: locale) + " ✓")
+                    .font(.caption)
+                    .foregroundStyle(.green)
             }
 
             if let err = errorMessage {
@@ -348,6 +379,37 @@ struct MachineTerminalView: View {
         }
         .padding()
         .frame(width: 500)
+        .onAppear { loadDefault() }
+    }
+
+    func loadDefault() {
+        let config = AppSettings.defaultExecConfig
+        if !config.command.isEmpty { command = config.command }
+        asRoot = config.asRoot
+        user = config.user
+        workdir = config.workdir
+        envVars = config.envVars
+    }
+
+    func saveAsDefault() {
+        AppSettings.defaultExecConfig = AppSettings.DefaultExecConfig(
+            command: command, asRoot: asRoot, user: user, workdir: workdir, envVars: envVars
+        )
+        savedFeedback = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { savedFeedback = false }
+    }
+
+    func resetDefault() {
+        AppSettings.defaultExecConfig = AppSettings.DefaultExecConfig(
+            command: "", asRoot: false, user: "", workdir: "", envVars: ""
+        )
+        command = ""
+        asRoot = false
+        user = ""
+        workdir = ""
+        envVars = ""
+        savedFeedback = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { savedFeedback = false }
     }
 
     func openInTerminal() {

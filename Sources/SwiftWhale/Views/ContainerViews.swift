@@ -200,6 +200,10 @@ struct ContainerDetailView: View {
                         .buttonStyle(.bordered)
                         .disabled(isLoading)
 
+                    Button { quickConnect() } label: { LocalizedText("container.quick_connect") }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(isLoading)
+
                     Button { Task { await getStats() } } label: { LocalizedText("container.stats") }
                         .buttonStyle(.bordered)
                         .disabled(isLoading)
@@ -332,6 +336,22 @@ struct ContainerDetailView: View {
         do {
             appState.logsContent = try await appState.services.getContainerLogs(id: container.id)
         } catch { errorMessage = error.localizedDescription }
+    }
+
+    func quickConnect() {
+        let config = AppSettings.defaultExecConfig
+        var full = "container exec -it"
+        if config.asRoot { full += " -u 0:0" }
+        else if !config.user.isEmpty { full += " -u \(config.user)" }
+        if !config.workdir.isEmpty { full += " -w \(config.workdir)" }
+        for env in config.envVars.split(separator: ",") {
+            let t = env.trimmingCharacters(in: .whitespaces)
+            if !t.isEmpty { full += " -e \(t)" }
+        }
+        full += " \(container.id)"
+        if !config.command.isEmpty { full += " \(config.command)" }
+        let result = AppSettings.openInTerminal(command: full)
+        if !result.success { errorMessage = result.error }
     }
 }
 
@@ -490,12 +510,13 @@ struct ExecContainerView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) var locale
-    @State private var command = "/bin/sh"
+    @State private var command = ""
     @State private var asRoot = false
     @State private var user = ""
     @State private var workdir = ""
     @State private var envVars = ""
     @State private var errorMessage: String?
+    @State private var savedFeedback = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -503,7 +524,7 @@ struct ExecContainerView: View {
                 .font(.headline)
 
             Form {
-                TextField(L("container.command", locale: locale), text: $command)
+                TextField(L("container.command", locale: locale), text: $command, prompt: Text("/bin/sh, /bin/bash, ..."))
 
                 Toggle("Root", isOn: $asRoot)
                     .disabled(!user.isEmpty)
@@ -519,8 +540,19 @@ struct ExecContainerView: View {
 
             HStack {
                 Button { dismiss() } label: { LocalizedText("common.cancel") }
+                Spacer()
+                Button { resetDefault() } label: { LocalizedText("container.reset_default") }
+                    .buttonStyle(.bordered)
+                Button { saveAsDefault() } label: { LocalizedText("container.save_as_default") }
+                    .buttonStyle(.bordered)
                 Button { openInTerminal() } label: { LocalizedText("container.attach") }
                     .buttonStyle(.borderedProminent)
+            }
+
+            if savedFeedback {
+                Text(L("container.save_as_default", locale: locale) + " ✓")
+                    .font(.caption)
+                    .foregroundStyle(.green)
             }
 
             if let err = errorMessage {
@@ -529,6 +561,37 @@ struct ExecContainerView: View {
         }
         .padding()
         .frame(width: 500)
+        .onAppear { loadDefault() }
+    }
+
+    func loadDefault() {
+        let config = AppSettings.defaultExecConfig
+        if !config.command.isEmpty { command = config.command }
+        asRoot = config.asRoot
+        user = config.user
+        workdir = config.workdir
+        envVars = config.envVars
+    }
+
+    func saveAsDefault() {
+        AppSettings.defaultExecConfig = AppSettings.DefaultExecConfig(
+            command: command, asRoot: asRoot, user: user, workdir: workdir, envVars: envVars
+        )
+        savedFeedback = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { savedFeedback = false }
+    }
+
+    func resetDefault() {
+        AppSettings.defaultExecConfig = AppSettings.DefaultExecConfig(
+            command: "", asRoot: false, user: "", workdir: "", envVars: ""
+        )
+        command = ""
+        asRoot = false
+        user = ""
+        workdir = ""
+        envVars = ""
+        savedFeedback = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { savedFeedback = false }
     }
 
     func openInTerminal() {
@@ -544,7 +607,9 @@ struct ExecContainerView: View {
             let trimmed = env.trimmingCharacters(in: .whitespaces)
             if !trimmed.isEmpty { cmd += " -e \(trimmed)" }
         }
-        cmd += " \(containerId) \(command)"
+        cmd += " \(containerId)"
+        let trimmedCmd = command.trimmingCharacters(in: .whitespaces)
+        if !trimmedCmd.isEmpty { cmd += " \(trimmedCmd)" }
 
         let result = AppSettings.openInTerminal(command: cmd)
         if result.success {

@@ -79,6 +79,9 @@
 "container.kill" = "强制终止";
 "container.exec" = "执行";
 "container.attach" = "连接";
+"container.quick_connect" = "快速连接";
+"container.save_as_default" = "保存为默认";
+"container.reset_default" = "重置默认";
 "container.stats" = "统计";
 "container.logs" = "日志";
 "container.resource_usage" = "资源使用";

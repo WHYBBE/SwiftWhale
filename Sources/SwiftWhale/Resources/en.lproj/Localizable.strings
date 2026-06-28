@@ -79,6 +79,9 @@
 "container.kill" = "Kill";
 "container.exec" = "Exec";
 "container.attach" = "Attach";
+"container.quick_connect" = "Quick Connect";
+"container.save_as_default" = "Save as Default";
+"container.reset_default" = "Reset Default";
 "container.stats" = "Stats";
 "container.logs" = "Logs";
 "container.resource_usage" = "Resource Usage";

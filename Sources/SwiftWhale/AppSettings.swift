@@ -84,6 +84,33 @@ struct AppSettings {
         set { UserDefaults.standard.set(newValue, forKey: "defaultTerminalPath") }
     }
 
+    struct DefaultExecConfig: Codable {
+        var command: String
+        var asRoot: Bool
+        var user: String
+        var workdir: String
+        var envVars: String
+    }
+
+    static var defaultExecConfig: DefaultExecConfig {
+        get {
+            if let data = UserDefaults.standard.data(forKey: "defaultExecConfig"),
+               let config = try? JSONDecoder().decode(DefaultExecConfig.self, from: data) {
+                return config
+            }
+            return DefaultExecConfig(command: "", asRoot: false, user: "", workdir: "", envVars: "")
+        }
+        set {
+            if let data = try? JSONEncoder().encode(newValue) {
+                UserDefaults.standard.set(data, forKey: "defaultExecConfig")
+            }
+        }
+    }
+
+    static func defaultShellCommand() -> String {
+        ""
+    }
+
     struct TerminalApp: Identifiable, Hashable {
         let name: String
         let path: String

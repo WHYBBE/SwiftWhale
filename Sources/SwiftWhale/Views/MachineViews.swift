@@ -59,6 +59,7 @@ struct MachineDetailView: View {
     @Bindable var appState: AppState
     @Environment(\.locale) var locale
     @State private var errorMessage: String?
+    @State private var isBooting = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -93,6 +94,7 @@ struct MachineDetailView: View {
                 if machine.status == .stopped {
                     Button { Task { await bootMachine() } } label: { LocalizedText("machine.boot") }
                         .buttonStyle(.borderedProminent)
+                        .disabled(isBooting)
                 }
 
                 if machine.status == .running {
@@ -112,14 +114,35 @@ struct MachineDetailView: View {
             if let err = errorMessage {
                 Text(err).foregroundStyle(.red).font(.caption)
             }
+            if isBooting { ProgressView(L("machine.checking_image", locale: locale)) }
         }.padding()
     }
 
     func bootMachine() async {
+        isBooting = true
+        errorMessage = nil
+        let hasInit = try? await checkImageHasSbinInit(machine.configuration.image.reference)
+        isBooting = false
+        if hasInit != true {
+            errorMessage = String(format: L("machine.no_sbin_init", locale: locale), machine.configuration.image.reference)
+            return
+        }
         do {
             try await appState.services.bootMachine(id: machine.id)
             appState.machines = try await appState.services.listMachines()
         } catch { errorMessage = error.localizedDescription }
+    }
+
+    func checkImageHasSbinInit(_ imageRef: String) async throws -> Bool {
+        let process = Process()
+        process.executableURL = URL(filePath: "/usr/bin/env")
+        process.arguments = ["container", "run", "--rm", imageRef, "/bin/sh", "-c", "test -f /sbin/init"]
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = pipe
+        try process.run()
+        process.waitUntilExit()
+        return process.terminationStatus == 0
     }
 
     func stopMachine() async {
@@ -157,6 +180,7 @@ struct CreateMachineView: View {
     @State private var setDefault = true
     @State private var errorMessage: String?
     @State private var isCreating = false
+    @State private var isChecking = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -183,7 +207,7 @@ struct CreateMachineView: View {
             }.formStyle(.grouped)
 
             if isCreating { ProgressView(L("machine.creating", locale: locale)) }
-
+            if isChecking { ProgressView(L("machine.checking_image", locale: locale)) }
             HStack {
                 Button { dismiss() } label: { LocalizedText("common.cancel") }
                 Button { Task { await createMachine() } } label: { LocalizedText("machine.create_boot") }
@@ -196,9 +220,18 @@ struct CreateMachineView: View {
 
     func createMachine() async {
         isCreating = true
+        isChecking = true
         errorMessage = nil
         do {
             let machineId = name.isEmpty ? image.split(separator: ":").first?.split(separator: "/").last?.lowercased() ?? UUID().uuidString.lowercased() : name
+
+            let hasInit = try await checkImageHasSbinInit(image)
+            isChecking = false
+            if !hasInit {
+                errorMessage = String(format: L("machine.no_sbin_init", locale: locale), image)
+                isCreating = false
+                return
+            }
 
             let config = MachineConfiguration(
                 id: machineId,
@@ -228,5 +261,17 @@ struct CreateMachineView: View {
             errorMessage = error.localizedDescription
         }
         isCreating = false
+    }
+
+    func checkImageHasSbinInit(_ imageRef: String) async throws -> Bool {
+        let process = Process()
+        process.executableURL = URL(filePath: "/usr/bin/env")
+        process.arguments = ["container", "run", "--rm", imageRef, "/bin/sh", "-c", "test -f /sbin/init"]
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = pipe
+        try process.run()
+        process.waitUntilExit()
+        return process.terminationStatus == 0
     }
 }

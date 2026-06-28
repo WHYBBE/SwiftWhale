@@ -171,6 +171,9 @@
 "machine.set_as_default" = "Set as Default";
 "machine.creating" = "Creating machine...";
 "machine.create_boot" = "Create & Boot";
+"machine.checking_image" = "Checking image compatibility...";
+"machine.no_sbin_init" = "Image '%@' does not contain /sbin/init. Container machines require an image with an init system (e.g. alpine, or any image with systemd).";
+"machine.name" = "Name";
 
 /* System Views */
 "system.health" = "System Health";

@@ -171,6 +171,9 @@
 "machine.set_as_default" = "设为默认";
 "machine.creating" = "正在创建虚拟机...";
 "machine.create_boot" = "创建并启动";
+"machine.checking_image" = "正在检查镜像兼容性...";
+"machine.no_sbin_init" = "镜像 '%@' 不包含 /sbin/init。虚拟机需要包含 init 系统的镜像（如 alpine，或任何包含 systemd 的镜像）。";
+"machine.name" = "名称";
 
 /* System Views */
 "system.health" = "系统健康";

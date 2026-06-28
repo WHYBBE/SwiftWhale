@@ -237,9 +237,16 @@
 /* Settings */
 "settings.general" = "General";
 "settings.appearance" = "Appearance";
+"settings.terminal" = "Terminal";
 "settings.language" = "Language";
 "settings.theme" = "Theme";
 "settings.preview" = "Preview";
+"settings.terminal_app" = "Terminal App";
+"settings.scanned_terminals" = "Detected Terminals";
+"settings.manual_path" = "Manual Path";
+"settings.terminal_path_hint" = "/Applications/MyTerminal.app";
+"settings.rescan" = "Rescan";
+"settings.terminal_default" = "Default terminal for exec/attach";
 
 /* Theme/Language Display Names */
 "theme.system" = "System";

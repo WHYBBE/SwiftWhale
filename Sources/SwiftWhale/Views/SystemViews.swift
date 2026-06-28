@@ -345,8 +345,13 @@ struct SettingsView: View {
                 .tabItem {
                     Label { LocalizedText("settings.appearance") } icon: { Image(systemName: "paintbrush") }
                 }
+
+            TerminalSettingsTab()
+                .tabItem {
+                    Label { LocalizedText("settings.terminal") } icon: { Image(systemName: "terminal") }
+                }
         }
-        .frame(width: 450, height: 220)
+        .frame(width: 500, height: 320)
     }
 }
 
@@ -395,5 +400,95 @@ struct AppearanceSettingsTab: View {
         }
         .padding()
         .formStyle(.grouped)
+    }
+}
+
+struct TerminalSettingsTab: View {
+    @Environment(\.locale) var locale
+    @State private var scannedTerminals: [AppSettings.TerminalApp] = []
+    @State private var selectedPath: String
+    @State private var manualPath: String
+
+    init() {
+        _selectedPath = State(initialValue: AppSettings.defaultTerminalPath)
+        _manualPath = State(initialValue: AppSettings.defaultTerminalPath)
+    }
+
+    var body: some View {
+        Form {
+            Section(L("settings.scanned_terminals", locale: locale)) {
+                if scannedTerminals.isEmpty {
+                    Text("No terminals found")
+                        .foregroundStyle(.secondary)
+                        .font(.caption)
+                } else {
+                    ForEach(scannedTerminals) { term in
+                        HStack {
+                            Image(systemName: "terminal")
+                                .foregroundStyle(selectedPath == term.path ? Color.accentColor : Color.secondary)
+                            VStack(alignment: .leading) {
+                                Text(term.name)
+                                Text(term.path)
+                                    .font(.caption.monospaced())
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            if selectedPath == term.path {
+                                Image(systemName: "checkmark")
+                                    .foregroundStyle(Color.accentColor)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            selectedPath = term.path
+                            manualPath = term.path
+                            AppSettings.defaultTerminalPath = term.path
+                            AppSettings.defaultTerminal = term.name
+                        }
+                    }
+                }
+
+                Button { rescan() } label: {
+                    Label { LocalizedText("settings.rescan") } icon: { Image(systemName: "arrow.clockwise") }
+                }
+            }
+
+            Section(L("settings.manual_path", locale: locale)) {
+                TextField(L("settings.terminal_path_hint", locale: locale), text: $manualPath)
+                    .textFieldStyle(.roundedBorder)
+
+                Button {
+                    if !manualPath.trimmingCharacters(in: .whitespaces).isEmpty {
+                        selectedPath = manualPath
+                        AppSettings.defaultTerminalPath = manualPath
+                        if let bundle = Bundle(path: manualPath) {
+                            AppSettings.defaultTerminal = (bundle.object(forInfoDictionaryKey: "CFBundleName") as? String) ?? "Terminal"
+                        }
+                    }
+                } label: {
+                    Text(L("machine.apply", locale: locale))
+                }
+                .disabled(manualPath.trimmingCharacters(in: .whitespaces).isEmpty)
+
+                if !manualPath.isEmpty && selectedPath == manualPath {
+                    Text(L("settings.terminal_default", locale: locale))
+                        .font(.caption)
+                        .foregroundStyle(.green)
+                }
+            }
+        }
+        .padding()
+        .formStyle(.grouped)
+        .onAppear { rescan() }
+    }
+
+    func rescan() {
+        scannedTerminals = AppSettings.scanTerminalApps()
+        if selectedPath.isEmpty && !scannedTerminals.isEmpty {
+            selectedPath = scannedTerminals[0].path
+            manualPath = selectedPath
+            AppSettings.defaultTerminalPath = selectedPath
+            AppSettings.defaultTerminal = scannedTerminals[0].name
+        }
     }
 }

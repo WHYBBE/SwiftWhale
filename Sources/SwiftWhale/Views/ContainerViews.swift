@@ -546,23 +546,11 @@ struct ExecContainerView: View {
         }
         cmd += " \(containerId) \(command)"
 
-        let appleScript = """
-        tell application "Terminal"
-            activate
-            do script "\(cmd.replacingOccurrences(of: "\"", with: "\\\""))"
-        end tell
-        """
-
-        guard let script = NSAppleScript(source: appleScript) else {
-            errorMessage = "Failed to create AppleScript"
-            return
-        }
-        var errorInfo: NSDictionary?
-        script.executeAndReturnError(&errorInfo)
-        if let error = errorInfo {
-            errorMessage = error[NSAppleScript.errorMessage] as? String ?? "Unknown error"
-        } else {
+        let result = AppSettings.openInTerminal(command: cmd)
+        if result.success {
             dismiss()
+        } else {
+            errorMessage = result.error
         }
     }
 }

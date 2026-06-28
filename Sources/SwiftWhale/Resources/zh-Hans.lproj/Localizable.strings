@@ -237,9 +237,16 @@
 /* Settings */
 "settings.general" = "通用";
 "settings.appearance" = "外观";
+"settings.terminal" = "终端";
 "settings.language" = "语言";
 "settings.theme" = "主题";
 "settings.preview" = "预览";
+"settings.terminal_app" = "终端应用";
+"settings.scanned_terminals" = "检测到的终端";
+"settings.manual_path" = "手动输入路径";
+"settings.terminal_path_hint" = "/Applications/MyTerminal.app";
+"settings.rescan" = "重新扫描";
+"settings.terminal_default" = "执行/连接时使用的默认终端";
 
 /* Theme/Language Display Names */
 "theme.system" = "跟随系统";

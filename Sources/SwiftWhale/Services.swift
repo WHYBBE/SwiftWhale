@@ -185,6 +185,41 @@ class Services {
     let imageClient = XPCClient(service: "com.apple.container.core.container-core-images")
     let machineClient = XPCClient(service: "com.apple.container.core.machine-apiserver")
 
+    static func runCLI(_ arguments: [String], timeout: TimeInterval = 60) async throws -> String {
+        let process = Process()
+        process.executableURL = URL(filePath: "/usr/bin/env")
+        process.arguments = arguments
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = pipe
+        try process.run()
+
+        let result = try await withThrowingTaskGroup(of: String.self, returning: String.self) { group in
+            group.addTask {
+                await withCheckedContinuation { (cont: CheckedContinuation<Bool, Never>) in
+                    process.terminationHandler = { _ in
+                        cont.resume(returning: true)
+                    }
+                }
+                let output = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+                if process.terminationStatus != 0 {
+                    throw XPCError.routeError("\(arguments.first(where: {$0 != "container"}) ?? "command") failed: \(output)")
+                }
+                return output
+            }
+            group.addTask {
+                try await Task.sleep(for: .seconds(timeout))
+                process.terminate()
+                throw XPCError.timeout
+            }
+            let result = try await group.next()
+            group.cancelAll()
+            guard let result else { throw XPCError.internalError("No result") }
+            return result
+        }
+        return result
+    }
+
     func checkHealth() async throws -> SystemHealth {
         let msg = XPCMessage(route: APIRoute.ping.rawValue)
         let response = try await apiClient.send(msg, responseTimeout: .seconds(10))
@@ -281,69 +316,25 @@ class Services {
     }
 
     func startContainer(id: String) async throws {
-        let process = Process()
-        process.executableURL = URL(filePath: "/usr/bin/env")
-        process.arguments = ["container", "start", id]
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = pipe
-        try process.run()
-        process.waitUntilExit()
-        if process.terminationStatus != 0 {
-            let output = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-            throw XPCError.routeError("start failed: \(output)")
-        }
+        try await Self.runCLI(["container", "start", id], timeout: 60)
     }
 
     func stopContainer(id: String, timeout: Int32 = 5, signal: String? = nil) async throws {
-        let process = Process()
-        process.executableURL = URL(filePath: "/usr/bin/env")
         var args = ["container", "stop"]
         if let signal { args += ["--signal", signal] }
         args.append(id)
-        process.arguments = args
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = pipe
-        try process.run()
-        process.waitUntilExit()
-        if process.terminationStatus != 0 {
-            let output = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-            throw XPCError.routeError("stop failed: \(output)")
-        }
+        try await Self.runCLI(args, timeout: 30)
     }
 
     func killContainer(id: String, signal: String = "KILL") async throws {
-        let process = Process()
-        process.executableURL = URL(filePath: "/usr/bin/env")
-        process.arguments = ["container", "kill", id]
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = pipe
-        try process.run()
-        process.waitUntilExit()
-        if process.terminationStatus != 0 {
-            let output = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-            throw XPCError.routeError("kill failed: \(output)")
-        }
+        try await Self.runCLI(["container", "kill", id], timeout: 15)
     }
 
     func deleteContainer(id: String, force: Bool = false) async throws {
-        let process = Process()
-        process.executableURL = URL(filePath: "/usr/bin/env")
         var args = ["container", "rm"]
         if force { args.append("--force") }
         args.append(id)
-        process.arguments = args
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = pipe
-        try process.run()
-        process.waitUntilExit()
-        if process.terminationStatus != 0 {
-            let output = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-            throw XPCError.routeError("delete failed: \(output)")
-        }
+        try await Self.runCLI(args, timeout: 30)
     }
 
     func getContainerStats(id: String) async throws -> ContainerStats {
@@ -380,18 +371,7 @@ class Services {
     }
 
     func tagImage(source: String, target: String) async throws {
-        let process = Process()
-        process.executableURL = URL(filePath: "/usr/bin/env")
-        process.arguments = ["container", "image", "tag", source, target]
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = pipe
-        try process.run()
-        process.waitUntilExit()
-        if process.terminationStatus != 0 {
-            let output = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-            throw XPCError.routeError("tag failed: \(output)")
-        }
+        try await Self.runCLI(["container", "image", "tag", source, target], timeout: 30)
     }
 
     func listNetworks() async throws -> [NetworkResource] {
@@ -489,48 +469,15 @@ class Services {
     }
 
     func bootMachine(id: String) async throws {
-        let process = Process()
-        process.executableURL = URL(filePath: "/usr/bin/env")
-        process.arguments = ["container", "machine", "run", "-n", id, "-d", "/bin/true"]
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = pipe
-        try process.run()
-        process.waitUntilExit()
-        if process.terminationStatus != 0 {
-            let output = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-            throw XPCError.routeError("boot failed: \(output)")
-        }
+        try await Self.runCLI(["container", "machine", "run", "-n", id, "-d", "/bin/true"], timeout: 120)
     }
 
     func stopMachine(id: String) async throws {
-        let process = Process()
-        process.executableURL = URL(filePath: "/usr/bin/env")
-        process.arguments = ["container", "machine", "stop", id]
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = pipe
-        try process.run()
-        process.waitUntilExit()
-        if process.terminationStatus != 0 {
-            let output = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-            throw XPCError.routeError("stop failed: \(output)")
-        }
+        try await Self.runCLI(["container", "machine", "stop", id], timeout: 60)
     }
 
     func deleteMachine(id: String) async throws {
-        let process = Process()
-        process.executableURL = URL(filePath: "/usr/bin/env")
-        process.arguments = ["container", "machine", "rm", id]
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = pipe
-        try process.run()
-        process.waitUntilExit()
-        if process.terminationStatus != 0 {
-            let output = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-            throw XPCError.routeError("delete failed: \(output)")
-        }
+        try await Self.runCLI(["container", "machine", "rm", id], timeout: 30)
     }
 
     func setDefaultMachine(id: String) async throws {
@@ -604,16 +551,6 @@ class Services {
     }
 
     func getContainerLogs(id: String) async throws -> String {
-        let process = Process()
-        let pipe = Pipe()
-        process.executableURL = URL(filePath: "/usr/bin/env")
-        process.arguments = ["container", "logs", id]
-        process.standardOutput = pipe
-        process.standardError = pipe
-        try process.run()
-        process.waitUntilExit()
-
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        return String(data: data, encoding: .utf8) ?? ""
+        try await Self.runCLI(["container", "logs", id], timeout: 15)
     }
 }

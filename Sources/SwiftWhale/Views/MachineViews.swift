@@ -49,6 +49,7 @@ struct MachineListView: View {
             if let selectedId = appState.selectedMachineId,
                let machine = appState.machines.first(where: { $0.id == selectedId }) {
                 MachineDetailView(machine: machine, appState: appState)
+                    .id(machine.id)
             }
         }
     }

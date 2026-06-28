@@ -34,6 +34,7 @@ struct ImageListView: View {
             if let selectedId = appState.selectedImageId,
                let image = appState.images.first(where: { $0.id == selectedId }) {
                 ImageDetailView(image: image, appState: appState)
+                    .id(image.id)
             }
         }
         .searchable(text: $appState.searchText, prompt: L("search.images", locale: locale))

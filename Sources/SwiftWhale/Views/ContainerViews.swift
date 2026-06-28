@@ -66,6 +66,7 @@ struct ContainerListView: View {
             if let selectedId = appState.selectedContainerId,
                let container = appState.containers.first(where: { $0.id == selectedId }) {
                 ContainerDetailView(container: container, appState: appState)
+                    .id(container.id)
             }
         }
         .searchable(text: $appState.searchText, prompt: L("search.containers", locale: locale))

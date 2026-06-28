@@ -45,6 +45,7 @@ struct VolumeListView: View {
             if let selectedId = appState.selectedVolumeId,
                let volume = appState.volumes.first(where: { $0.id == selectedId }) {
                 VolumeDetailView(volume: volume, appState: appState)
+                    .id(volume.id)
             }
         }
     }

@@ -41,6 +41,7 @@ struct NetworkListView: View {
             if let selectedId = appState.selectedNetworkId,
                let network = appState.networks.first(where: { $0.id == selectedId }) {
                 NetworkDetailView(network: network, appState: appState)
+                    .id(network.id)
             }
         }
     }

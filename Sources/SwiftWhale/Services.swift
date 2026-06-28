@@ -1,5 +1,23 @@
 import Foundation
 
+struct ToastMessage: Identifiable {
+    let id = UUID()
+    var text: String
+    var icon: String
+    var color: ToastColor
+}
+
+enum ToastColor {
+    case success, error
+
+    var swiftUIColor: String {
+        switch self {
+        case .success: "green"
+        case .error: "red"
+        }
+    }
+}
+
 @MainActor
 @Observable
 class AppState {
@@ -45,6 +63,8 @@ class AppState {
     var logsContent: String = ""
 
     var searchText = ""
+
+    var toast: ToastMessage?
 
     let services = Services()
 
@@ -119,10 +139,10 @@ class AppState {
 
 enum NavigationSection: String, CaseIterable, Identifiable {
     case containers = "Containers"
+    case machines = "Machines"
     case images = "Images"
     case networks = "Networks"
     case volumes = "Volumes"
-    case machines = "Machines"
     case builder = "Builder"
     case registry = "Registry"
     case system = "System"
@@ -261,37 +281,69 @@ class Services {
     }
 
     func startContainer(id: String) async throws {
-        let msg = XPCMessage(route: APIRoute.containerBootstrap.rawValue)
-        msg.set(key: XPCKeys.id.rawValue, value: id)
-        let response = try await apiClient.send(msg)
-        if let err = response.error() { throw err }
+        let process = Process()
+        process.executableURL = URL(filePath: "/usr/bin/env")
+        process.arguments = ["container", "start", id]
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = pipe
+        try process.run()
+        process.waitUntilExit()
+        if process.terminationStatus != 0 {
+            let output = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+            throw XPCError.routeError("start failed: \(output)")
+        }
     }
 
     func stopContainer(id: String, timeout: Int32 = 5, signal: String? = nil) async throws {
-        let msg = XPCMessage(route: APIRoute.containerStop.rawValue)
-        msg.set(key: XPCKeys.id.rawValue, value: id)
-        let opts = ContainerStopOptions(timeoutInSeconds: timeout, signal: signal)
-        let optsData = try JSONEncoder().encode(opts)
-        msg.set(key: XPCKeys.stopOptions.rawValue, value: optsData)
-        let response = try await apiClient.send(msg, responseTimeout: .seconds(30))
-        if let err = response.error() { throw err }
+        let process = Process()
+        process.executableURL = URL(filePath: "/usr/bin/env")
+        var args = ["container", "stop"]
+        if let signal { args += ["--signal", signal] }
+        args.append(id)
+        process.arguments = args
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = pipe
+        try process.run()
+        process.waitUntilExit()
+        if process.terminationStatus != 0 {
+            let output = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+            throw XPCError.routeError("stop failed: \(output)")
+        }
     }
 
     func killContainer(id: String, signal: String = "KILL") async throws {
-        let msg = XPCMessage(route: APIRoute.containerKill.rawValue)
-        msg.set(key: XPCKeys.id.rawValue, value: id)
-        msg.set(key: XPCKeys.processIdentifier.rawValue, value: id)
-        msg.set(key: XPCKeys.signal.rawValue, value: signal)
-        let response = try await apiClient.send(msg)
-        if let err = response.error() { throw err }
+        let process = Process()
+        process.executableURL = URL(filePath: "/usr/bin/env")
+        process.arguments = ["container", "kill", id]
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = pipe
+        try process.run()
+        process.waitUntilExit()
+        if process.terminationStatus != 0 {
+            let output = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+            throw XPCError.routeError("kill failed: \(output)")
+        }
     }
 
     func deleteContainer(id: String, force: Bool = false) async throws {
-        let msg = XPCMessage(route: APIRoute.containerDelete.rawValue)
-        msg.set(key: XPCKeys.id.rawValue, value: id)
-        msg.set(key: XPCKeys.forceDelete.rawValue, value: force)
-        let response = try await apiClient.send(msg)
-        if let err = response.error() { throw err }
+        let process = Process()
+        process.executableURL = URL(filePath: "/usr/bin/env")
+        var args = ["container", "rm"]
+        if force { args.append("--force") }
+        args.append(id)
+        process.arguments = args
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = pipe
+        try process.run()
+        process.waitUntilExit()
+        if process.terminationStatus != 0 {
+            let output = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+            throw XPCError.routeError("delete failed: \(output)")
+        }
     }
 
     func getContainerStats(id: String) async throws -> ContainerStats {
@@ -437,24 +489,48 @@ class Services {
     }
 
     func bootMachine(id: String) async throws {
-        let msg = XPCMessage(route: MachineRoute.bootMachine.rawValue)
-        msg.set(key: MachineKeys.id.rawValue, value: id)
-        let response = try await machineClient.send(msg, responseTimeout: .seconds(60))
-        if let err = response.error() { throw err }
+        let process = Process()
+        process.executableURL = URL(filePath: "/usr/bin/env")
+        process.arguments = ["container", "machine", "start", id]
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = pipe
+        try process.run()
+        process.waitUntilExit()
+        if process.terminationStatus != 0 {
+            let output = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+            throw XPCError.routeError("boot failed: \(output)")
+        }
     }
 
     func stopMachine(id: String) async throws {
-        let msg = XPCMessage(route: MachineRoute.stopMachine.rawValue)
-        msg.set(key: MachineKeys.id.rawValue, value: id)
-        let response = try await machineClient.send(msg, responseTimeout: .seconds(30))
-        if let err = response.error() { throw err }
+        let process = Process()
+        process.executableURL = URL(filePath: "/usr/bin/env")
+        process.arguments = ["container", "machine", "stop", id]
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = pipe
+        try process.run()
+        process.waitUntilExit()
+        if process.terminationStatus != 0 {
+            let output = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+            throw XPCError.routeError("stop failed: \(output)")
+        }
     }
 
     func deleteMachine(id: String) async throws {
-        let msg = XPCMessage(route: MachineRoute.deleteMachine.rawValue)
-        msg.set(key: MachineKeys.id.rawValue, value: id)
-        let response = try await machineClient.send(msg, responseTimeout: .seconds(15))
-        if let err = response.error() { throw err }
+        let process = Process()
+        process.executableURL = URL(filePath: "/usr/bin/env")
+        process.arguments = ["container", "machine", "rm", id]
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = pipe
+        try process.run()
+        process.waitUntilExit()
+        if process.terminationStatus != 0 {
+            let output = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+            throw XPCError.routeError("delete failed: \(output)")
+        }
     }
 
     func setDefaultMachine(id: String) async throws {

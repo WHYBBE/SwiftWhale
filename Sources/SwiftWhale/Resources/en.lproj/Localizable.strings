@@ -78,6 +78,7 @@
 "container.stop" = "Stop";
 "container.kill" = "Kill";
 "container.exec" = "Exec";
+"container.attach" = "Attach";
 "container.stats" = "Stats";
 "container.logs" = "Logs";
 "container.resource_usage" = "Resource Usage";
@@ -244,3 +245,12 @@
 "lang.system" = "System";
 "lang.en" = "English";
 "lang.zh_hans" = "简体中文";
+
+/* Toast Notifications */
+"toast.container.started" = "Container started";
+"toast.container.stopped" = "Container stopped";
+"toast.container.killed" = "Container killed";
+"toast.container.deleted" = "Container deleted";
+"toast.machine.booted" = "Machine booted";
+"toast.machine.stopped" = "Machine stopped";
+"toast.machine.deleted" = "Machine deleted";

@@ -111,6 +111,9 @@ struct ContentView: View {
                 ExecContainerView(appState: appState, containerId: id)
             }
         }
+        .overlay(alignment: .top) {
+            ToastView(appState: appState)
+        }
     }
 
     @ViewBuilder
@@ -207,5 +210,32 @@ struct ServiceNotRunningView: View {
         process.arguments = ["container", "system", "start"]
         try process.run()
         process.waitUntilExit()
+    }
+}
+
+struct ToastView: View {
+    @Bindable var appState: AppState
+
+    var body: some View {
+        if let toast = appState.toast {
+            HStack(spacing: 8) {
+                Image(systemName: toast.icon)
+                    .foregroundStyle(toast.color == .success ? .green : .red)
+                Text(toast.text)
+                    .font(.callout)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .background(.regularMaterial)
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .shadow(radius: 4, y: 2)
+            .padding(.top, 12)
+            .transition(.move(edge: .top).combined(with: .opacity))
+            .id(toast.id)
+            .task {
+                try? await Task.sleep(for: .seconds(3))
+                withAnimation { appState.toast = nil }
+            }
+        }
     }
 }

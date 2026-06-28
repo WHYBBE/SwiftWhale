@@ -106,6 +106,8 @@ struct ContainerDetailView: View {
     @Bindable var appState: AppState
     @Environment(\.locale) var locale
     @State private var errorMessage: String?
+    @State private var isLoading = false
+    @State private var loadingAction = ""
 
     private var statusColor: Color {
         switch container.status {
@@ -180,29 +182,40 @@ struct ContainerDetailView: View {
                 if container.status == .stopped {
                     Button { Task { await startContainer() } } label: { LocalizedText("container.start") }
                         .buttonStyle(.borderedProminent)
+                        .disabled(isLoading)
                 }
 
                 if container.status == .running {
                     Button { Task { await stopContainer() } } label: { LocalizedText("container.stop") }
                         .buttonStyle(.bordered)
+                        .disabled(isLoading)
 
                     Button { Task { await killContainer() } } label: { LocalizedText("container.kill") }
                         .buttonStyle(.bordered)
                         .tint(.red)
+                        .disabled(isLoading)
 
                     Button { appState.selectedContainerId = container.id; appState.showExecContainer = true } label: { LocalizedText("container.exec") }
                         .buttonStyle(.bordered)
+                        .disabled(isLoading)
 
                     Button { Task { await getStats() } } label: { LocalizedText("container.stats") }
                         .buttonStyle(.bordered)
+                        .disabled(isLoading)
 
                     Button { Task { await getLogs() } } label: { LocalizedText("container.logs") }
                         .buttonStyle(.bordered)
+                        .disabled(isLoading)
                 }
 
                 Button { Task { await deleteContainer() } } label: { LocalizedText("common.delete") }
                     .buttonStyle(.bordered)
                     .tint(.red)
+                    .disabled(isLoading)
+            }
+
+            if isLoading {
+                ProgressView(loadingAction)
             }
 
             if let stats = appState.containerStats, stats.id == container.id {
@@ -248,32 +261,64 @@ struct ContainerDetailView: View {
     }
 
     func startContainer() async {
+        isLoading = true
+        loadingAction = L("container.start", locale: locale)
+        errorMessage = nil
         do {
             try await appState.services.startContainer(id: container.id)
             appState.containers = try await appState.services.listContainers()
-        } catch { errorMessage = error.localizedDescription }
+            appState.toast = ToastMessage(text: L("toast.container.started", locale: locale), icon: "play.circle.fill", color: .success)
+        } catch {
+            errorMessage = error.localizedDescription
+            appState.toast = ToastMessage(text: error.localizedDescription, icon: "xmark.circle.fill", color: .error)
+        }
+        isLoading = false
     }
 
     func stopContainer() async {
+        isLoading = true
+        loadingAction = L("container.stop", locale: locale)
+        errorMessage = nil
         do {
             try await appState.services.stopContainer(id: container.id)
             appState.containers = try await appState.services.listContainers()
-        } catch { errorMessage = error.localizedDescription }
+            appState.toast = ToastMessage(text: L("toast.container.stopped", locale: locale), icon: "stop.circle.fill", color: .success)
+        } catch {
+            errorMessage = error.localizedDescription
+            appState.toast = ToastMessage(text: error.localizedDescription, icon: "xmark.circle.fill", color: .error)
+        }
+        isLoading = false
     }
 
     func killContainer() async {
+        isLoading = true
+        loadingAction = L("container.kill", locale: locale)
+        errorMessage = nil
         do {
             try await appState.services.killContainer(id: container.id)
             appState.containers = try await appState.services.listContainers()
-        } catch { errorMessage = error.localizedDescription }
+            appState.toast = ToastMessage(text: L("toast.container.killed", locale: locale), icon: "xmark.octagon.fill", color: .success)
+        } catch {
+            errorMessage = error.localizedDescription
+            appState.toast = ToastMessage(text: error.localizedDescription, icon: "xmark.circle.fill", color: .error)
+        }
+        isLoading = false
     }
 
     func deleteContainer() async {
+        isLoading = true
+        loadingAction = L("common.delete", locale: locale)
+        errorMessage = nil
         do {
             try await appState.services.deleteContainer(id: container.id, force: container.status == .running)
             appState.containers = try await appState.services.listContainers()
             appState.selectedContainerId = nil
-        } catch { errorMessage = error.localizedDescription }
+            appState.toast = ToastMessage(text: L("toast.container.deleted", locale: locale), icon: "trash.circle.fill", color: .success)
+        } catch {
+            errorMessage = error.localizedDescription
+            appState.toast = ToastMessage(text: error.localizedDescription, icon: "xmark.circle.fill", color: .error)
+        }
+        isLoading = false
     }
 
     func getStats() async {
@@ -456,7 +501,7 @@ struct ExecContainerView: View {
 
             HStack {
                 Button { dismiss() } label: { LocalizedText("common.cancel") }
-                Button { Task { await exec() } } label: { LocalizedText("container.execute_btn") }
+                Button { openInTerminal() } label: { LocalizedText("container.attach") }
                     .buttonStyle(.borderedProminent)
             }
 
@@ -468,23 +513,25 @@ struct ExecContainerView: View {
         .frame(width: 400)
     }
 
-    func exec() async {
-        do {
-            let processConfig = ProcessConfiguration(
-                executable: command,
-                arguments: [],
-                environment: [],
-                terminal: true
-            )
-            let processData = try JSONEncoder().encode(processConfig)
-            let msg = XPCMessage(route: APIRoute.containerCreateProcess.rawValue)
-            msg.set(key: XPCKeys.id.rawValue, value: containerId)
-            msg.set(key: XPCKeys.processConfig.rawValue, value: processData)
-            let response = try await appState.services.apiClient.send(msg)
-            if let err = response.error() { throw err }
+    func openInTerminal() {
+        let cmd = "container exec -it \(containerId) \(command)"
+        let appleScript = """
+        tell application "Terminal"
+            activate
+            do script "\(cmd.replacingOccurrences(of: "\"", with: "\\\""))"
+        end tell
+        """
+
+        guard let script = NSAppleScript(source: appleScript) else {
+            errorMessage = "Failed to create AppleScript"
+            return
+        }
+        var errorInfo: NSDictionary?
+        script.executeAndReturnError(&errorInfo)
+        if let error = errorInfo {
+            errorMessage = error[NSAppleScript.errorMessage] as? String ?? "Unknown error"
+        } else {
             dismiss()
-        } catch {
-            errorMessage = error.localizedDescription
         }
     }
 }

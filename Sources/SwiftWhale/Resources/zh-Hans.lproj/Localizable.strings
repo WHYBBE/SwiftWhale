@@ -78,6 +78,7 @@
 "container.stop" = "停止";
 "container.kill" = "强制终止";
 "container.exec" = "执行";
+"container.attach" = "连接";
 "container.stats" = "统计";
 "container.logs" = "日志";
 "container.resource_usage" = "资源使用";
@@ -244,3 +245,12 @@
 "lang.system" = "跟随系统";
 "lang.en" = "English";
 "lang.zh_hans" = "简体中文";
+
+/* Toast Notifications */
+"toast.container.started" = "容器已启动";
+"toast.container.stopped" = "容器已停止";
+"toast.container.killed" = "容器已终止";
+"toast.container.deleted" = "容器已删除";
+"toast.machine.booted" = "虚拟机已启动";
+"toast.machine.stopped" = "虚拟机已停止";
+"toast.machine.deleted" = "虚拟机已删除";

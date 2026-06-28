@@ -60,6 +60,8 @@ struct MachineDetailView: View {
     @Environment(\.locale) var locale
     @State private var errorMessage: String?
     @State private var isBooting = false
+    @State private var isLoading = false
+    @State private var loadingAction = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -94,28 +96,33 @@ struct MachineDetailView: View {
                 if machine.status == .stopped {
                     Button { Task { await bootMachine() } } label: { LocalizedText("machine.boot") }
                         .buttonStyle(.borderedProminent)
-                        .disabled(isBooting)
+                        .disabled(isBooting || isLoading)
                 }
 
                 if machine.status == .running {
                     Button { Task { await stopMachine() } } label: { LocalizedText("container.stop") }
                         .buttonStyle(.bordered)
+                        .disabled(isLoading)
                 }
 
                 Button { Task { await deleteMachine() } } label: { LocalizedText("common.delete") }
                     .buttonStyle(.bordered).tint(.red)
+                    .disabled(isLoading)
 
                 if machine.id != appState.defaultMachineId {
                     Button { Task { await setDefault() } } label: { LocalizedText("machine.set_default") }
                         .buttonStyle(.bordered)
+                        .disabled(isLoading)
                 }
             }
 
-            if let err = errorMessage {
-                Text(err).foregroundStyle(.red).font(.caption)
-            }
-            if isBooting { ProgressView(L("machine.checking_image", locale: locale)) }
-        }.padding()
+        if isBooting { ProgressView(L("machine.checking_image", locale: locale)) }
+        if isLoading { ProgressView(loadingAction) }
+
+        if let err = errorMessage {
+            Text(err).foregroundStyle(.red).font(.caption)
+        }
+    }.padding()
     }
 
     func bootMachine() async {
@@ -125,12 +132,20 @@ struct MachineDetailView: View {
         isBooting = false
         if hasInit != true {
             errorMessage = String(format: L("machine.no_sbin_init", locale: locale), machine.configuration.image.reference)
+            appState.toast = ToastMessage(text: errorMessage!, icon: "exclamationmark.triangle.fill", color: .error)
             return
         }
+        isLoading = true
+        loadingAction = L("machine.boot", locale: locale)
         do {
             try await appState.services.bootMachine(id: machine.id)
             appState.machines = try await appState.services.listMachines()
-        } catch { errorMessage = error.localizedDescription }
+            appState.toast = ToastMessage(text: L("toast.machine.booted", locale: locale), icon: "play.circle.fill", color: .success)
+        } catch {
+            errorMessage = error.localizedDescription
+            appState.toast = ToastMessage(text: error.localizedDescription, icon: "xmark.circle.fill", color: .error)
+        }
+        isLoading = false
     }
 
     func checkImageHasSbinInit(_ imageRef: String) async throws -> Bool {
@@ -146,18 +161,34 @@ struct MachineDetailView: View {
     }
 
     func stopMachine() async {
+        isLoading = true
+        loadingAction = L("container.stop", locale: locale)
+        errorMessage = nil
         do {
             try await appState.services.stopMachine(id: machine.id)
             appState.machines = try await appState.services.listMachines()
-        } catch { errorMessage = error.localizedDescription }
+            appState.toast = ToastMessage(text: L("toast.machine.stopped", locale: locale), icon: "stop.circle.fill", color: .success)
+        } catch {
+            errorMessage = error.localizedDescription
+            appState.toast = ToastMessage(text: error.localizedDescription, icon: "xmark.circle.fill", color: .error)
+        }
+        isLoading = false
     }
 
     func deleteMachine() async {
+        isLoading = true
+        loadingAction = L("common.delete", locale: locale)
+        errorMessage = nil
         do {
             try await appState.services.deleteMachine(id: machine.id)
             appState.machines = try await appState.services.listMachines()
             appState.selectedMachineId = nil
-        } catch { errorMessage = error.localizedDescription }
+            appState.toast = ToastMessage(text: L("toast.machine.deleted", locale: locale), icon: "trash.circle.fill", color: .success)
+        } catch {
+            errorMessage = error.localizedDescription
+            appState.toast = ToastMessage(text: error.localizedDescription, icon: "xmark.circle.fill", color: .error)
+        }
+        isLoading = false
     }
 
     func setDefault() async {

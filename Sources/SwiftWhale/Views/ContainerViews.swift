@@ -491,6 +491,10 @@ struct ExecContainerView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) var locale
     @State private var command = "/bin/sh"
+    @State private var asRoot = false
+    @State private var user = ""
+    @State private var workdir = ""
+    @State private var envVars = ""
     @State private var errorMessage: String?
 
     var body: some View {
@@ -498,7 +502,20 @@ struct ExecContainerView: View {
             Text("\(L("container.exec_in", locale: locale)) \(containerId.truncated(12))")
                 .font(.headline)
 
-            TextField(L("container.command", locale: locale), text: $command)
+            Form {
+                TextField(L("container.command", locale: locale), text: $command)
+
+                Toggle("Root", isOn: $asRoot)
+                    .disabled(!user.isEmpty)
+
+                TextField("User (name|uid[:gid])", text: $user, prompt: Text("e.g. root, 0:0"))
+                    .disabled(asRoot)
+
+                TextField("Working directory", text: $workdir, prompt: Text("e.g. /tmp"))
+
+                TextField("Environment (KEY=VAL, ...)", text: $envVars, prompt: Text("e.g. FOO=bar,BAR=baz"))
+            }
+            .formStyle(.grouped)
 
             HStack {
                 Button { dismiss() } label: { LocalizedText("common.cancel") }
@@ -511,11 +528,24 @@ struct ExecContainerView: View {
             }
         }
         .padding()
-        .frame(width: 400)
+        .frame(width: 500)
     }
 
     func openInTerminal() {
-        let cmd = "container exec -it \(containerId) \(command)"
+        var cmd = "container exec -it"
+        if asRoot { cmd += " -u 0:0" }
+        else if !user.trimmingCharacters(in: .whitespaces).isEmpty {
+            cmd += " -u \(user.trimmingCharacters(in: .whitespaces))"
+        }
+        if !workdir.trimmingCharacters(in: .whitespaces).isEmpty {
+            cmd += " -w \(workdir.trimmingCharacters(in: .whitespaces))"
+        }
+        for env in envVars.split(separator: ",") {
+            let trimmed = env.trimmingCharacters(in: .whitespaces)
+            if !trimmed.isEmpty { cmd += " -e \(trimmed)" }
+        }
+        cmd += " \(containerId) \(command)"
+
         let appleScript = """
         tell application "Terminal"
             activate

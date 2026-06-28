@@ -480,11 +480,13 @@ class Services {
         try await Self.runCLI(["container", "machine", "rm", id], timeout: 30)
     }
 
-    func setMachineConfig(id: String, cpus: Int?, memory: String?, homeMount: String?) async throws {
+    func setMachineConfig(id: String, cpus: Int?, memory: String?, homeMount: String?, virtualization: Bool?, kernel: String?) async throws {
         var args = ["container", "machine", "set", "-n", id]
         if let cpus { args.append("cpus=\(cpus)") }
         if let memory { args.append("memory=\(memory)") }
         if let homeMount { args.append("home-mount=\(homeMount)") }
+        if let virtualization { args.append("virtualization=\(virtualization)") }
+        if let kernel { args.append("kernel=\(kernel)") }
         guard args.count > 5 else { return }
         try await Self.runCLI(args, timeout: 15)
     }

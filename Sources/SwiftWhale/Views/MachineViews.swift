@@ -64,6 +64,7 @@ struct MachineDetailView: View {
     @State private var isLoading = false
     @State private var loadingAction = ""
     @State private var showEditConfig = false
+    @State private var showTerminal = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -120,6 +121,10 @@ struct MachineDetailView: View {
                 Button { showEditConfig = true } label: { LocalizedText("machine.edit_config") }
                     .buttonStyle(.bordered)
                     .disabled(isLoading)
+
+                Button { showTerminal = true } label: { LocalizedText("container.attach") }
+                    .buttonStyle(.bordered)
+                    .disabled(isLoading)
             }
 
         if isBooting { ProgressView(L("machine.checking_image", locale: locale)) }
@@ -131,6 +136,9 @@ struct MachineDetailView: View {
     }.padding()
         .sheet(isPresented: $showEditConfig) {
             MachineEditConfigView(machine: machine, appState: appState)
+        }
+        .sheet(isPresented: $showTerminal) {
+            MachineTerminalView(machine: machine)
         }
     }
 
@@ -216,6 +224,8 @@ struct MachineEditConfigView: View {
     @State private var cpus: Int
     @State private var memory: String
     @State private var homeMount: String
+    @State private var virtualization: Bool
+    @State private var kernel: String
     @State private var errorMessage: String?
     @State private var isLoading = false
 
@@ -225,6 +235,8 @@ struct MachineEditConfigView: View {
         _cpus = State(initialValue: machine.bootConfig.cpus)
         _memory = State(initialValue: machine.bootConfig.memory)
         _homeMount = State(initialValue: machine.bootConfig.homeMount)
+        _virtualization = State(initialValue: machine.bootConfig.virtualization)
+        _kernel = State(initialValue: machine.bootConfig.kernelPath ?? "")
     }
 
     var body: some View {
@@ -244,6 +256,10 @@ struct MachineEditConfigView: View {
                     Text("rw").tag("rw")
                     Text("none").tag("none")
                 }
+
+                Toggle("Virtualization", isOn: $virtualization)
+
+                TextField("Kernel path", text: $kernel, prompt: Text("custom kernel, empty = default"))
             }
             .formStyle(.grouped)
 
@@ -270,11 +286,14 @@ struct MachineEditConfigView: View {
         isLoading = true
         errorMessage = nil
         do {
+            let origKernel = machine.bootConfig.kernelPath ?? ""
             try await appState.services.setMachineConfig(
                 id: machine.id,
                 cpus: cpus != machine.bootConfig.cpus ? cpus : nil,
                 memory: memory != machine.bootConfig.memory ? memory : nil,
-                homeMount: homeMount != machine.bootConfig.homeMount ? homeMount : nil
+                homeMount: homeMount != machine.bootConfig.homeMount ? homeMount : nil,
+                virtualization: virtualization != machine.bootConfig.virtualization ? virtualization : nil,
+                kernel: kernel != origKernel ? kernel : nil
             )
             appState.machines = try await appState.services.listMachines()
             appState.toast = ToastMessage(text: L("machine.config_updated", locale: locale), icon: "gearshape.circle.fill", color: .success)
@@ -283,6 +302,90 @@ struct MachineEditConfigView: View {
             errorMessage = error.localizedDescription
         }
         isLoading = false
+    }
+}
+
+struct MachineTerminalView: View {
+    let machine: MachineSnapshot
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) var locale
+    @State private var command = ""
+    @State private var asRoot = false
+    @State private var user = ""
+    @State private var workdir = ""
+    @State private var envVars = ""
+    @State private var errorMessage: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("\(L("container.exec_in", locale: locale)) \(machine.id)")
+                .font(.headline)
+
+            Form {
+                TextField(L("container.command", locale: locale), text: $command, prompt: Text("login shell"))
+
+                Toggle("Root", isOn: $asRoot)
+                    .disabled(!user.isEmpty)
+
+                TextField("User (name|uid[:gid])", text: $user, prompt: Text("e.g. root, 0:0"))
+                    .disabled(asRoot)
+
+                TextField("Working directory", text: $workdir, prompt: Text("e.g. /tmp"))
+
+                TextField("Environment (KEY=VAL, ...)", text: $envVars, prompt: Text("e.g. FOO=bar,BAR=baz"))
+            }
+            .formStyle(.grouped)
+
+            HStack {
+                Button { dismiss() } label: { LocalizedText("common.cancel") }
+                Button { openInTerminal() } label: { LocalizedText("container.attach") }
+                    .buttonStyle(.borderedProminent)
+            }
+
+            if let err = errorMessage {
+                Text(err).foregroundStyle(.red).font(.caption)
+            }
+        }
+        .padding()
+        .frame(width: 500)
+    }
+
+    func openInTerminal() {
+        var cmd = "container machine run -n \(machine.id) -i -t"
+        if asRoot { cmd += " --root" }
+        else if !user.trimmingCharacters(in: .whitespaces).isEmpty {
+            cmd += " -u \(user.trimmingCharacters(in: .whitespaces))"
+        }
+        if !workdir.trimmingCharacters(in: .whitespaces).isEmpty {
+            cmd += " -w \(workdir.trimmingCharacters(in: .whitespaces))"
+        }
+        for env in envVars.split(separator: ",") {
+            let trimmed = env.trimmingCharacters(in: .whitespaces)
+            if !trimmed.isEmpty { cmd += " -e \(trimmed)" }
+        }
+        let exec = command.trimmingCharacters(in: .whitespaces)
+        if !exec.isEmpty {
+            cmd += " -- \(exec)"
+        }
+
+        let appleScript = """
+        tell application "Terminal"
+            activate
+            do script "\(cmd.replacingOccurrences(of: "\"", with: "\\\""))"
+        end tell
+        """
+
+        guard let script = NSAppleScript(source: appleScript) else {
+            errorMessage = "Failed to create AppleScript"
+            return
+        }
+        var errorInfo: NSDictionary?
+        script.executeAndReturnError(&errorInfo)
+        if let error = errorInfo {
+            errorMessage = error[NSAppleScript.errorMessage] as? String ?? "Unknown error"
+        } else {
+            dismiss()
+        }
     }
 }
 

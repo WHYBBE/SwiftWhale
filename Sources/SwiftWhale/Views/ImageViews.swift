@@ -5,7 +5,7 @@ struct ImageListView: View {
     @Environment(\.locale) var locale
     var body: some View {
         VStack {
-            Table(filteredImages, selection: $appState.selectedImageName) {
+            Table(filteredImages, selection: $appState.selectedImageId) {
                 TableColumn("\(L("col.name", locale: locale))") { img in
                     Text(img.reference).help(img.reference)
                 }
@@ -31,8 +31,8 @@ struct ImageListView: View {
             }
             .tableStyle(.inset(alternatesRowBackgrounds: true))
 
-            if let selectedName = appState.selectedImageName,
-               let image = appState.images.first(where: { $0.reference == selectedName }) {
+            if let selectedId = appState.selectedImageId,
+               let image = appState.images.first(where: { $0.id == selectedId }) {
                 ImageDetailView(image: image, appState: appState)
             }
         }
@@ -59,25 +59,102 @@ struct ImageDetailView: View {
     @State private var tagTarget = ""
     @State private var showTagSheet = false
 
+    private var parsedReference: (registry: String, repository: String, tag: String) {
+        let ref = image.reference
+        var registry = "docker.io"
+        var path = ref
+        if let firstSlash = ref.firstIndex(of: "/") {
+            let head = String(ref[..<firstSlash])
+            if head.contains(".") || head.contains(":") || head == "localhost" {
+                registry = head
+                path = String(ref[ref.index(after: firstSlash)...])
+            }
+        }
+        var repository = path
+        var tag = "latest"
+        if let colon = path.lastIndex(of: ":") {
+            let after = String(path[path.index(after: colon)...])
+            if !after.contains("/") {
+                repository = String(path[..<colon])
+                tag = after
+            }
+        }
+        return (registry, repository, tag)
+    }
+
+    private var mediaTypeBadge: String {
+        let mt = image.descriptor.mediaType
+        if mt.contains("index") { return "index" }
+        if mt.contains("manifest") { return "manifest" }
+        if mt.contains("image") { return "image" }
+        return "other"
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(image.reference)
-                .font(.headline)
+            HStack {
+                Text(image.reference)
+                    .font(.headline)
+                    .textSelection(.enabled)
+                Spacer()
+                Text(mediaTypeBadge)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(.blue.opacity(0.2))
+                    .clipShape(Capsule())
+                    .font(.caption.bold())
+                    .foregroundStyle(.blue)
+            }
 
-            LabeledContent(L("image.digest", locale: locale), value: image.descriptor.digest)
-            if let size = image.descriptor.size {
-                LabeledContent(L("col.size", locale: locale), value: ByteCountFormatter.string(fromByteCount: size, countStyle: .file))
+            HStack(spacing: 16) {
+                LabeledContent(L("image.registry", locale: locale), value: parsedReference.registry)
+                LabeledContent(L("image.repository", locale: locale), value: parsedReference.repository)
+                LabeledContent(L("col.tag", locale: locale), value: parsedReference.tag)
+            }
+
+            HStack(spacing: 16) {
+                if let size = image.descriptor.size {
+                    LabeledContent(L("col.size", locale: locale), value: ByteCountFormatter.string(fromByteCount: size, countStyle: .file))
+                }
+                LabeledContent(L("image.media_type", locale: locale), value: image.descriptor.mediaType)
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(L("image.digest", locale: locale))
+                    .font(.subheadline.bold())
+                Text(image.descriptor.digest)
+                    .font(.system(.caption, design: .monospaced))
+                    .textSelection(.enabled)
+                    .foregroundStyle(.secondary)
+            }
+
+            if let annotations = image.descriptor.annotations, !annotations.isEmpty {
+                Divider()
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(L("image.annotations", locale: locale))
+                        .font(.subheadline.bold())
+                    ForEach(annotations.sorted(by: { $0.key < $1.key }), id: \.key) { kv in
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(kv.key)
+                                .font(.caption.monospaced())
+                                .foregroundStyle(.secondary)
+                            Text(kv.value)
+                                .font(.caption)
+                                .textSelection(.enabled)
+                        }
+                    }
+                }
             }
 
             Divider()
 
             HStack(spacing: 8) {
+                Button { tagSource = image.reference; showTagSheet = true } label: { LocalizedText("image.tag") }
+                    .buttonStyle(.bordered)
+
                 Button { Task { await deleteImage() } } label: { LocalizedText("image.delete") }
                     .buttonStyle(.bordered)
                     .tint(.red)
-
-                Button { tagSource = image.reference; showTagSheet = true } label: { LocalizedText("image.tag") }
-                    .buttonStyle(.bordered)
             }
 
             if let err = errorMessage {
@@ -106,7 +183,7 @@ struct ImageDetailView: View {
         do {
             try await appState.services.deleteImage(reference: image.reference)
             appState.images = try await appState.services.listImages()
-            appState.selectedImageName = nil
+            appState.selectedImageId = nil
         } catch { errorMessage = error.localizedDescription }
     }
 

@@ -113,6 +113,11 @@
 "image.digest" = "摘要";
 "image.reference" = "引用";
 "image.variants" = "变体";
+"image.media_type" = "媒体类型";
+"image.registry" = "仓库源";
+"image.repository" = "仓库";
+"image.annotations" = "标注";
+"image.no_annotations" = "无标注";
 "image.delete" = "删除镜像";
 "image.tag" = "标记镜像";
 "image.source" = "源";

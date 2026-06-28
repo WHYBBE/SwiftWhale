@@ -113,6 +113,11 @@
 "image.digest" = "Digest";
 "image.reference" = "Reference";
 "image.variants" = "Variants";
+"image.media_type" = "Media Type";
+"image.registry" = "Registry";
+"image.repository" = "Repository";
+"image.annotations" = "Annotations";
+"image.no_annotations" = "No annotations";
 "image.delete" = "Delete Image";
 "image.tag" = "Tag Image";
 "image.source" = "Source";

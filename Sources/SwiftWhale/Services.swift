@@ -14,7 +14,7 @@ class AppState {
     var containerStats: ContainerStats?
 
     var images: [ImageDescription] = []
-    var selectedImageName: String?
+    var selectedImageId: String?
 
     var networks: [NetworkResource] = []
     var selectedNetworkId: String?
@@ -316,9 +316,6 @@ class Services {
             return try JSONDecoder().decode([ImageDescription].self, from: data)
         } catch {
             NSLog("SwiftWhale image decode error: \(error)")
-            if let jsonString = String(data: data, encoding: .utf8) {
-                NSLog("SwiftWhale image JSON: \(jsonString.prefix(2000))")
-            }
             throw error
         }
     }

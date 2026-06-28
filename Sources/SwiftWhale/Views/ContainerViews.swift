@@ -7,9 +7,12 @@ struct ContainerListView: View {
         VStack {
             Table(filteredContainers, selection: $appState.selectedContainerId) {
                 TableColumn("\(L("col.id", locale: locale))") { c in
-                    Text(c.id.truncated(12)).help(c.id)
+                    Text(c.id)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .help(c.id)
                 }
-                .width(min: 100)
+                .width(min: 160)
 
                 TableColumn("\(L("col.image", locale: locale))") { c in
                     Text(c.configuration.image.reference)

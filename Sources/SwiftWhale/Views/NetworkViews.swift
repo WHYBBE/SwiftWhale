@@ -32,7 +32,7 @@ struct NetworkListView: View {
                 .width(min: 120)
 
                 TableColumn("\(L("col.builtin", locale: locale))") { net in
-                    Text(net.isBuiltin ? L("common.yes", locale: locale) : L("common.no", locale: locale))
+                    Text((net.isBuiltin ?? false) ? L("common.yes", locale: locale) : L("common.no", locale: locale))
                 }
                 .width(min: 50)
             }
@@ -60,7 +60,7 @@ struct NetworkDetailView: View {
             HStack(spacing: 16) {
                 LabeledContent(L("network.mode", locale: locale), value: network.configuration.mode.rawValue)
                 LabeledContent(L("network.plugin", locale: locale), value: network.configuration.plugin)
-                LabeledContent(L("network.builtin", locale: locale), value: network.isBuiltin ? L("common.yes", locale: locale) : L("common.no", locale: locale))
+                LabeledContent(L("network.builtin", locale: locale), value: (network.isBuiltin ?? false) ? L("common.yes", locale: locale) : L("common.no", locale: locale))
             }
 
             if let subnet = network.status.ipv4Subnet {
@@ -75,7 +75,7 @@ struct NetworkDetailView: View {
 
             Divider()
 
-            if !network.isBuiltin {
+            if !(network.isBuiltin ?? false) {
                 Button { Task { await deleteNetwork() } } label: { LocalizedText("network.delete") }
                     .buttonStyle(.bordered)
                     .tint(.red)

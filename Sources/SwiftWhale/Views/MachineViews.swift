@@ -37,7 +37,7 @@ struct MachineListView: View {
                 }.width(min: 40)
 
                 TableColumn("\(L("col.memory", locale: locale))") { m in
-                    Text(ByteCountFormatter.string(fromByteCount: Int64(m.bootConfig.memoryInBytes), countStyle: .memory))
+                    Text(m.bootConfig.memory)
                 }.width(min: 70)
 
                 TableColumn("\(L("col.dns", locale: locale))") { m in
@@ -78,7 +78,7 @@ struct MachineDetailView: View {
 
             HStack(spacing: 16) {
                 LabeledContent(L("col.cpus", locale: locale), value: "\(machine.bootConfig.cpus)")
-                LabeledContent(L("col.memory", locale: locale), value: ByteCountFormatter.string(fromByteCount: Int64(machine.bootConfig.memoryInBytes), countStyle: .memory))
+                LabeledContent(L("col.memory", locale: locale), value: machine.bootConfig.memory)
                 if let ip = machine.ipAddress { LabeledContent(L("col.ip", locale: locale), value: ip) }
                 LabeledContent(L("col.dns", locale: locale), value: machine.configuration.dnsName)
                 LabeledContent(L("machine.initialized", locale: locale), value: machine.initialized ? L("common.yes", locale: locale) : L("common.no", locale: locale))
@@ -209,7 +209,7 @@ struct CreateMachineView: View {
 
             let bootConfig = MachineBootConfig(
                 cpus: cpus,
-                memoryInBytes: UInt64(memoryMB) * 1024 * 1024,
+                memory: "\(memoryMB)mb",
                 homeMount: homeMount
             )
 

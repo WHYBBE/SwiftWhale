@@ -88,15 +88,18 @@ class AppState {
 
         do {
             self.networks = try await services.listNetworks()
-        } catch { self.errorMessage = error.localizedDescription }
+            NSLog("SwiftWhale networks count: \(self.networks.count)")
+        } catch { NSLog("SwiftWhale networks error: \(error)") }
 
         do {
             self.volumes = try await services.listVolumes()
-        } catch { self.errorMessage = error.localizedDescription }
+            NSLog("SwiftWhale volumes count: \(self.volumes.count)")
+        } catch { NSLog("SwiftWhale volumes error: \(error)") }
 
         do {
             self.machines = try await services.listMachines()
-        } catch { self.errorMessage = error.localizedDescription }
+            NSLog("SwiftWhale machines count: \(self.machines.count)")
+        } catch { NSLog("SwiftWhale machines error: \(error)") }
 
         do {
             self.defaultMachineId = try await services.getDefaultMachine()
@@ -340,8 +343,14 @@ class Services {
         let response = try await apiClient.send(msg, responseTimeout: .seconds(10))
         if let err = response.error() { throw err }
         let data = response.dataNoCopy(key: XPCKeys.networkResources.rawValue)
-        guard let data else { return [] }
-        return try JSONDecoder().decode([NetworkResource].self, from: data)
+        guard let data else { NSLog("SwiftWhale: no networkResources key in response"); return [] }
+        do {
+            return try JSONDecoder().decode([NetworkResource].self, from: data)
+        } catch {
+            NSLog("SwiftWhale network decode error: \(error)")
+            NSLog("SwiftWhale network JSON: \(String(data: data, encoding: .utf8)?.prefix(1000) ?? "nil")")
+            throw error
+        }
     }
 
     func createNetwork(config: NetworkConfiguration) async throws -> NetworkResource {
@@ -369,8 +378,14 @@ class Services {
         let response = try await apiClient.send(msg, responseTimeout: .seconds(10))
         if let err = response.error() { throw err }
         let data = response.dataNoCopy(key: XPCKeys.volumes.rawValue)
-        guard let data else { return [] }
-        return try JSONDecoder().decode([VolumeResource].self, from: data)
+        guard let data else { NSLog("SwiftWhale: no volumes key in response"); return [] }
+        do {
+            return try JSONDecoder().decode([VolumeResource].self, from: data)
+        } catch {
+            NSLog("SwiftWhale volume decode error: \(error)")
+            NSLog("SwiftWhale volume JSON: \(String(data: data, encoding: .utf8)?.prefix(1000) ?? "nil")")
+            throw error
+        }
     }
 
     func createVolume(name: String, driver: String = "local", size: UInt64? = nil, labels: [String: String] = [:]) async throws -> VolumeConfiguration {
@@ -401,8 +416,14 @@ class Services {
         let response = try await machineClient.send(msg, responseTimeout: .seconds(10))
         if let err = response.error() { throw err }
         let data = response.dataNoCopy(key: MachineKeys.machines.rawValue)
-        guard let data else { return [] }
-        return try JSONDecoder().decode([MachineSnapshot].self, from: data)
+        guard let data else { NSLog("SwiftWhale: no machines key in response"); return [] }
+        do {
+            return try JSONDecoder().decode([MachineSnapshot].self, from: data)
+        } catch {
+            NSLog("SwiftWhale machine decode error: \(error)")
+            NSLog("SwiftWhale machine JSON: \(String(data: data, encoding: .utf8)?.prefix(1000) ?? "nil")")
+            throw error
+        }
     }
 
     func getDefaultMachine() async throws -> String? {

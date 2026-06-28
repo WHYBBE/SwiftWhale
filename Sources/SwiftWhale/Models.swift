@@ -395,14 +395,26 @@ enum NetworkMode: String, Codable, Sendable {
 }
 
 struct NetworkResource: Codable, Sendable, Identifiable {
+    var id: String
     var configuration: NetworkConfiguration
     var status: NetworkStatusInfo
-    var isBuiltin: Bool
+    var isBuiltin: Bool?
 
-    var id: String { configuration.name }
     var name: String { configuration.name }
     var creationDate: Date { configuration.creationDate }
     var labels: [String: String] { configuration.labels }
+
+    enum CodingKeys: String, CodingKey {
+        case id, configuration, status, isBuiltin
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decodeIfPresent(String.self, forKey: .id) ?? ""
+        configuration = try c.decode(NetworkConfiguration.self, forKey: .configuration)
+        status = try c.decodeIfPresent(NetworkStatusInfo.self, forKey: .status) ?? NetworkStatusInfo()
+        isBuiltin = try c.decodeIfPresent(Bool.self, forKey: .isBuiltin)
+    }
 }
 
 struct NetworkStatusInfo: Codable, Sendable {
@@ -440,9 +452,32 @@ struct MachineConfiguration: Codable, Sendable {
     var image: ImageDescription
     var platform: PlatformInfo
     var userSetup: UserSetup
+    var virtualization: Bool = false
+    var ssh: Bool = false
 
     var dnsName: String {
         "\(id.lowercased()).machine"
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, image, platform, userSetup, virtualization, ssh
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        image = try c.decode(ImageDescription.self, forKey: .image)
+        platform = try c.decode(PlatformInfo.self, forKey: .platform)
+        userSetup = try c.decodeIfPresent(UserSetup.self, forKey: .userSetup) ?? UserSetup(username: NSUserName(), uid: getuid(), gid: getgid())
+        virtualization = try c.decodeIfPresent(Bool.self, forKey: .virtualization) ?? false
+        ssh = try c.decodeIfPresent(Bool.self, forKey: .ssh) ?? false
+    }
+
+    init(id: String, image: ImageDescription, platform: PlatformInfo, userSetup: UserSetup) {
+        self.id = id
+        self.image = image
+        self.platform = platform
+        self.userSetup = userSetup
     }
 }
 
@@ -464,14 +499,53 @@ struct MachineSnapshot: Codable, Sendable, Identifiable {
     var initialized: Bool = false
 
     var id: String { configuration.id }
+
+    enum CodingKeys: String, CodingKey {
+        case configuration, status, bootConfig, startedDate, createdDate
+        case containerId, ipAddress, diskSize, initialized
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        configuration = try c.decode(MachineConfiguration.self, forKey: .configuration)
+        status = try c.decode(RuntimeStatus.self, forKey: .status)
+        bootConfig = try c.decode(MachineBootConfig.self, forKey: .bootConfig)
+        startedDate = try c.decodeIfPresent(Date.self, forKey: .startedDate)
+        createdDate = try c.decodeIfPresent(Date.self, forKey: .createdDate)
+        containerId = try c.decodeIfPresent(String.self, forKey: .containerId)
+        ipAddress = try c.decodeIfPresent(String.self, forKey: .ipAddress)
+        diskSize = try c.decodeIfPresent(UInt64.self, forKey: .diskSize)
+        initialized = try c.decodeIfPresent(Bool.self, forKey: .initialized) ?? false
+    }
 }
 
 struct MachineBootConfig: Codable, Sendable {
     var cpus: Int = 4
-    var memoryInBytes: UInt64 = 1073741824
+    var memory: String = "8gb"
     var homeMount: String = "ro"
     var virtualization: Bool = false
     var kernelPath: String?
+
+    init(cpus: Int = 4, memory: String = "8gb", homeMount: String = "ro", virtualization: Bool = false, kernelPath: String? = nil) {
+        self.cpus = cpus
+        self.memory = memory
+        self.homeMount = homeMount
+        self.virtualization = virtualization
+        self.kernelPath = kernelPath
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case cpus, memory, homeMount, virtualization, kernelPath
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        cpus = try c.decodeIfPresent(Int.self, forKey: .cpus) ?? 4
+        memory = try c.decodeIfPresent(String.self, forKey: .memory) ?? "8gb"
+        homeMount = try c.decodeIfPresent(String.self, forKey: .homeMount) ?? "ro"
+        virtualization = try c.decodeIfPresent(Bool.self, forKey: .virtualization) ?? false
+        kernelPath = try c.decodeIfPresent(String.self, forKey: .kernelPath)
+    }
 }
 
 struct MachineResources: Codable, Sendable {

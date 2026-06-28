@@ -88,3 +88,7 @@ Or run the built binary directly:
 ## License
 
 [MIT](LICENSE)
+
+## Status
+
+This project is in early development. The GUI covers basic container management needs, but many features are still rough. If you encounter bugs, have feature requests, or suggestions, please [open an issue](https://github.com/0x574859/SwiftWhale/issues). Thank you for using SwiftWhale!

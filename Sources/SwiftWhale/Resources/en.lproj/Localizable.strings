@@ -170,6 +170,9 @@
 "machine.home_mount" = "Home Mount";
 "machine.boot" = "Boot";
 "machine.set_default" = "Set Default";
+"machine.edit_config" = "Edit Config";
+"machine.apply" = "Apply";
+"machine.config_updated" = "Machine config updated (restart to take effect)";
 "machine.create" = "Create Machine";
 "machine.name_hint" = "Derived from image";
 "machine.read_only" = "Read-only";

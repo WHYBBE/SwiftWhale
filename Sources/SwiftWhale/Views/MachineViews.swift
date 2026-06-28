@@ -63,6 +63,7 @@ struct MachineDetailView: View {
     @State private var isBooting = false
     @State private var isLoading = false
     @State private var loadingAction = ""
+    @State private var showEditConfig = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -115,6 +116,10 @@ struct MachineDetailView: View {
                         .buttonStyle(.bordered)
                         .disabled(isLoading)
                 }
+
+                Button { showEditConfig = true } label: { LocalizedText("machine.edit_config") }
+                    .buttonStyle(.bordered)
+                    .disabled(isLoading)
             }
 
         if isBooting { ProgressView(L("machine.checking_image", locale: locale)) }
@@ -124,6 +129,9 @@ struct MachineDetailView: View {
             Text(err).foregroundStyle(.red).font(.caption)
         }
     }.padding()
+        .sheet(isPresented: $showEditConfig) {
+            MachineEditConfigView(machine: machine, appState: appState)
+        }
     }
 
     func bootMachine() async {
@@ -197,6 +205,84 @@ struct MachineDetailView: View {
             try await appState.services.setDefaultMachine(id: machine.id)
             appState.defaultMachineId = try await appState.services.getDefaultMachine()
         } catch { errorMessage = error.localizedDescription }
+    }
+}
+
+struct MachineEditConfigView: View {
+    let machine: MachineSnapshot
+    let appState: AppState
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) var locale
+    @State private var cpus: Int
+    @State private var memory: String
+    @State private var homeMount: String
+    @State private var errorMessage: String?
+    @State private var isLoading = false
+
+    init(machine: MachineSnapshot, appState: AppState) {
+        self.machine = machine
+        self.appState = appState
+        _cpus = State(initialValue: machine.bootConfig.cpus)
+        _memory = State(initialValue: machine.bootConfig.memory)
+        _homeMount = State(initialValue: machine.bootConfig.homeMount)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("\(L("machine.edit_config", locale: locale)) — \(machine.id)")
+                .font(.headline)
+
+            Form {
+                Stepper {
+                    Text("\(L("col.cpus", locale: locale)): \(cpus)")
+                } onIncrement: { cpus += 1 } onDecrement: { cpus = max(1, cpus - 1) }
+
+                TextField(L("col.memory", locale: locale), text: $memory, prompt: Text("e.g. 8G, 2G"))
+
+                Picker(L("machine.home_mount", locale: locale), selection: $homeMount) {
+                    Text("ro").tag("ro")
+                    Text("rw").tag("rw")
+                    Text("none").tag("none")
+                }
+            }
+            .formStyle(.grouped)
+
+            if isLoading {
+                ProgressView()
+            }
+
+            HStack {
+                Button { dismiss() } label: { LocalizedText("common.cancel") }
+                Button { Task { await apply() } } label: { LocalizedText("machine.apply") }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(isLoading)
+            }
+
+            if let err = errorMessage {
+                Text(err).foregroundStyle(.red).font(.caption)
+            }
+        }
+        .padding()
+        .frame(width: 500)
+    }
+
+    func apply() async {
+        isLoading = true
+        errorMessage = nil
+        do {
+            try await appState.services.setMachineConfig(
+                id: machine.id,
+                cpus: cpus != machine.bootConfig.cpus ? cpus : nil,
+                memory: memory != machine.bootConfig.memory ? memory : nil,
+                homeMount: homeMount != machine.bootConfig.homeMount ? homeMount : nil
+            )
+            appState.machines = try await appState.services.listMachines()
+            appState.toast = ToastMessage(text: L("machine.config_updated", locale: locale), icon: "gearshape.circle.fill", color: .success)
+            dismiss()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        isLoading = false
     }
 }
 

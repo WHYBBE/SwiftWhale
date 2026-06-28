@@ -170,6 +170,9 @@
 "machine.home_mount" = "主目录挂载";
 "machine.boot" = "启动";
 "machine.set_default" = "设为默认";
+"machine.edit_config" = "修改配置";
+"machine.apply" = "应用";
+"machine.config_updated" = "虚拟机配置已更新（重启后生效）";
 "machine.create" = "创建虚拟机";
 "machine.name_hint" = "从镜像名派生";
 "machine.read_only" = "只读";

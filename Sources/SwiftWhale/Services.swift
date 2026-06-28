@@ -480,6 +480,15 @@ class Services {
         try await Self.runCLI(["container", "machine", "rm", id], timeout: 30)
     }
 
+    func setMachineConfig(id: String, cpus: Int?, memory: String?, homeMount: String?) async throws {
+        var args = ["container", "machine", "set", "-n", id]
+        if let cpus { args.append("cpus=\(cpus)") }
+        if let memory { args.append("memory=\(memory)") }
+        if let homeMount { args.append("home-mount=\(homeMount)") }
+        guard args.count > 5 else { return }
+        try await Self.runCLI(args, timeout: 15)
+    }
+
     func setDefaultMachine(id: String) async throws {
         let msg = XPCMessage(route: MachineRoute.setDefault.rawValue)
         msg.set(key: MachineKeys.id.rawValue, value: id)

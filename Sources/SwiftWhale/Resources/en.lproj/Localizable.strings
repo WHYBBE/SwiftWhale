@@ -206,25 +206,34 @@
 "system.active" = "active";
 "system.reclaimable" = "Reclaimable";
 "system.no_disk" = "No disk usage data available";
-"system.services_control" = "Services Control";
+"system.services_control" = "Services";
 "system.start_services" = "Start Services";
 "system.stop_services" = "Stop Services";
 "system.kernel" = "Kernel";
 "system.show_kernel" = "Show Default Kernel";
 "system.install_kernel" = "Install Recommended Kernel";
+"system.kernel_info" = "Kernel: %@ (%@/%@)";
 "system.dns" = "DNS Domains";
 "system.list_dns" = "List DNS Domains";
+"system.no_dns" = "No DNS domains";
 "system.logs" = "System Logs";
 "system.view_logs" = "View System Logs";
+"system.view_logs_hint" = "Open system logs in Terminal";
 
 /* Builder */
 "builder.title" = "BuildKit Builder";
-"builder.start" = "Start Builder";
-"builder.stop" = "Stop Builder";
-"builder.delete" = "Delete Builder";
+"builder.status" = "Status";
+"builder.start" = "Start";
+"builder.stop" = "Stop";
+"builder.delete" = "Delete";
 "builder.build_image" = "Build Image";
-"builder.build_hint" = "Use `container build` in Terminal to build images from Dockerfiles.";
+"builder.build_hint" = "Use 'container build' in Terminal to build images from Dockerfiles.";
 "builder.open_guide" = "Open Build Guide";
+"builder.tag_label" = "Image Tag";
+"builder.tag_hint" = "e.g. myapp:latest";
+"builder.select_context" = "Select Context";
+"builder.no_cache" = "No Cache";
+"builder.build_btn" = "Build";
 
 /* Registry */
 "registry.logins" = "Registry Logins";
@@ -234,8 +243,9 @@
 "registry.hostname" = "Registry Hostname";
 "registry.username" = "Username";
 "registry.login_btn" = "Login";
-"registry.refresh_logins" = "Refresh Logins";
+"registry.refresh_logins" = "Refresh";
 "registry.hostname_hint" = "e.g. docker.io";
+"registry.login_hint" = "Login opens in Terminal for password input";
 
 /* Settings */
 "settings.general" = "General";

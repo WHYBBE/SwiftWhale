@@ -206,25 +206,34 @@
 "system.active" = "活跃";
 "system.reclaimable" = "可回收";
 "system.no_disk" = "无磁盘使用数据";
-"system.services_control" = "服务控制";
+"system.services_control" = "服务";
 "system.start_services" = "启动服务";
 "system.stop_services" = "停止服务";
 "system.kernel" = "内核";
 "system.show_kernel" = "显示默认内核";
 "system.install_kernel" = "安装推荐内核";
+"system.kernel_info" = "内核: %@ (%@/%@)";
 "system.dns" = "DNS 域名";
 "system.list_dns" = "列出 DNS 域名";
+"system.no_dns" = "无 DNS 域名";
 "system.logs" = "系统日志";
 "system.view_logs" = "查看系统日志";
+"system.view_logs_hint" = "在终端中打开系统日志";
 
 /* Builder */
 "builder.title" = "BuildKit 构建器";
-"builder.start" = "启动构建器";
-"builder.stop" = "停止构建器";
-"builder.delete" = "删除构建器";
+"builder.status" = "状态";
+"builder.start" = "启动";
+"builder.stop" = "停止";
+"builder.delete" = "删除";
 "builder.build_image" = "构建镜像";
-"builder.build_hint" = "在终端使用 `container build` 从 Dockerfile 构建镜像。";
+"builder.build_hint" = "在终端使用 'container build' 从 Dockerfile 构建镜像。";
 "builder.open_guide" = "打开构建指南";
+"builder.tag_label" = "镜像标签";
+"builder.tag_hint" = "例如 myapp:latest";
+"builder.select_context" = "选择目录";
+"builder.no_cache" = "禁用缓存";
+"builder.build_btn" = "构建";
 
 /* Registry */
 "registry.logins" = "仓库登录";
@@ -234,8 +243,9 @@
 "registry.hostname" = "仓库主机名";
 "registry.username" = "用户名";
 "registry.login_btn" = "登录";
-"registry.refresh_logins" = "刷新登录";
+"registry.refresh_logins" = "刷新";
 "registry.hostname_hint" = "例如 docker.io";
+"registry.login_hint" = "登录将在终端中打开以输入密码";
 
 /* Settings */
 "settings.general" = "通用";

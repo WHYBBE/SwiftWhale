@@ -177,7 +177,8 @@ struct AppSettings {
         return results.sorted(by: { $0.name < $1.name })
     }
 
-    static func openInTerminal(command: String) -> (success: Bool, error: String?) {
+    static func openInTerminal(command: String, keepOpen: Bool = false) -> (success: Bool, error: String?) {
+        let fullCommand = keepOpen ? command + "; exec \(ProcessInfo.processInfo.environment["SHELL"] ?? "/bin/sh") -li" : command
         let terminalName = defaultTerminal
         let terminalPath = defaultTerminalPath
 
@@ -195,7 +196,7 @@ struct AppSettings {
             bundleId = ""
         }
 
-        let escapedCmd = command.replacingOccurrences(of: "\\", with: "\\\\")
+        let escapedCmd = fullCommand.replacingOccurrences(of: "\\", with: "\\\\")
             .replacingOccurrences(of: "\"", with: "\\\"")
 
         let lowerName = appName.lowercased()
@@ -222,11 +223,11 @@ struct AppSettings {
             """
             return runAppleScript(appleScript)
         } else if lowerName.contains("kitty") {
-            return runCLITerminal(executable: "kitty", appPath: terminalPath, command: command)
+            return runCLITerminal(executable: "kitty", appPath: terminalPath, command: fullCommand)
         } else if lowerName.contains("alacritty") {
-            return runCLITerminal(executable: "alacritty", appPath: terminalPath, command: command)
+            return runCLITerminal(executable: "alacritty", appPath: terminalPath, command: fullCommand)
         } else if lowerName.contains("wezterm") {
-            return runCLITerminal(executable: "wezterm", appPath: terminalPath, command: command)
+            return runCLITerminal(executable: "wezterm", appPath: terminalPath, command: fullCommand)
         } else if lowerName.contains("ghostty") || lowerName.contains("warp") {
             let appleScript = """
             tell application "\(appName)"

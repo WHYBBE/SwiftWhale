@@ -328,11 +328,18 @@ class Services {
     }
 
     func tagImage(source: String, target: String) async throws {
-        let msg = XPCMessage(route: ImageRoute.imageTag.rawValue)
-        msg.set(key: "source", value: source)
-        msg.set(key: "target", value: target)
-        let response = try await imageClient.send(msg)
-        if let err = response.error() { throw err }
+        let process = Process()
+        process.executableURL = URL(filePath: "/usr/bin/env")
+        process.arguments = ["container", "image", "tag", source, target]
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = pipe
+        try process.run()
+        process.waitUntilExit()
+        if process.terminationStatus != 0 {
+            let output = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+            throw XPCError.routeError("tag failed: \(output)")
+        }
     }
 
     func listNetworks() async throws -> [NetworkResource] {

@@ -118,6 +118,7 @@
 "image.repository" = "Repository";
 "image.annotations" = "Annotations";
 "image.no_annotations" = "No annotations";
+"image.other_tags" = "Other Tags";
 "image.delete" = "Delete Image";
 "image.tag" = "Tag Image";
 "image.source" = "Source";

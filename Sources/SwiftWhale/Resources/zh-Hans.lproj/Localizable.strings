@@ -118,6 +118,7 @@
 "image.repository" = "仓库";
 "image.annotations" = "标注";
 "image.no_annotations" = "无标注";
+"image.other_tags" = "其他标签";
 "image.delete" = "删除镜像";
 "image.tag" = "标记镜像";
 "image.source" = "源";
